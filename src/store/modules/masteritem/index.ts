@@ -10,6 +10,7 @@ import mutations from './mutations';
 const state = (): MasterItemState => ({
   mItems: [],
   mItemsGasIsi: [], // Tambahkan initial state di sini
+  mItemGas: [],
   categories: [],
   loading: false,
   hasSaved: false,

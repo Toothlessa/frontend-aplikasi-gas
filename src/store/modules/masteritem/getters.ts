@@ -9,6 +9,11 @@ const getters: GetterTree<MasterItemState, RootState> = {
   getMItemsGasIsi: (state: MasterItemState): MasterItem[] => {
     return state.mItemsGasIsi || [];
   },
+
+  getMitemGas: (state: MasterItemState): MasterItem[] => {
+    return state.mItemGas || [];
+  },
+
 };
 
 export default getters;

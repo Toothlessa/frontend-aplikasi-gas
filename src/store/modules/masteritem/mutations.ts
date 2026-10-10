@@ -5,6 +5,7 @@ import {
   SET_HASSAVED,
   SET_DATA_MITEM_BY_TYPE,
   SET_DATA_MITEM_GASISI,
+  SET_DATA_MITEM_GAS,
 } from '@/store/storeconstant';
 
 import type { MutationTree } from 'vuex';
@@ -22,6 +23,9 @@ const mutations: MutationTree<MasterItemState> = {
   },
   [SET_DATA_MITEM_GASISI](state, payload: MasterItem[]) {
     state.mItemsGasIsi = payload;
+  },
+  [SET_DATA_MITEM_GAS](state, payload: MasterItem[]) {
+    state.mItems = payload;
   },
   [SET_LOADING](state, loading: boolean) {
     state.loading = loading;

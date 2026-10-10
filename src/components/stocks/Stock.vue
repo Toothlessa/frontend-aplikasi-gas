@@ -251,7 +251,8 @@ const {
 
 const {
   mItems,
-  loadMasterItemByType,
+  //loadMasterItemByType,
+  loadMitemGas,
 } = useMasterItem();
 
   /* ======================================================*
@@ -275,7 +276,8 @@ const loadingButtonUpdate = ref<boolean>(false);
 onMounted(() => {
   onLoadCurrentStock();
   //onLoadMasterItem();
-  onLoadMasterItemByType('ITEM')
+  //onLoadMasterItemByType('ITEM');
+  onLoadMasterItemGas();
 });
 
   /* ======================================================*
@@ -340,9 +342,17 @@ const onLoadCurrentStock = async () => {
   }
 };
 
-const onLoadMasterItemByType = async (itemType: string) => {
+// const onLoadMasterItemByType = async (itemType: string) => {
+//   try {
+//     await loadMasterItemByType(itemType);
+//   } catch (e) {
+//     validationError(e);
+//   }
+// };
+
+const onLoadMasterItemGas = async () => {
   try {
-    await loadMasterItemByType(itemType);
+    await loadMitemGas();
   } catch (e) {
     validationError(e);
   }

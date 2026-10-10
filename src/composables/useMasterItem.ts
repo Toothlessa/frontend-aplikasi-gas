@@ -6,6 +6,7 @@ import {
     LOAD_CATEGORY_ITEM,
     LOAD_MASTER_ITEM,
     LOAD_MASTER_ITEM_BY_TYPE,
+    LOAD_MITEM_GAS,
     LOAD_MITEM_GASISI,
     // SET_HASSAVED,
 } from "@/store/storeconstant";
@@ -101,15 +102,22 @@ export function useMasterItem() {
     const loadMasterItemByType = (itemType: string) =>
         store.dispatch(`masteritem/${LOAD_MASTER_ITEM_BY_TYPE}`, itemType);
 
+    const loadMitemGas = () =>
+      store.dispatch(`masterItem/${LOAD_MITEM_GAS}`);
+
     const loadCategories = () =>
-        store.dispatch(`masteritem/${LOAD_CATEGORY_ITEM}`);
+          store.dispatch(`masteritem/${LOAD_CATEGORY_ITEM}`);
 
     const loadMitemGasIsi = () =>
         store.dispatch(`masteritem/${LOAD_MITEM_GASISI}`);
     // Getter reactive dari Vuex Store
     const mItemsGasIsi = computed(
       () => store.getters['masteritem/getMItemsGasIsi']
-    );
+  );
+
+  // const mItemsGas = computed(
+  //   () => store.getters['masteritem/getMitemGas']
+  // );
 
     const deactiveItem = () =>
           store.dispatch(`masteritem/${DEACTIVATE_ITEM}`, editedItem.id);
@@ -143,6 +151,8 @@ export function useMasterItem() {
         loadMasterItem,
         loadMasterItemByType,
         loadMitemGasIsi,
+        loadMitemGas,
+        //mItemsGas,
         mItemsGasIsi,
         loadCategories,
         deactiveItem,

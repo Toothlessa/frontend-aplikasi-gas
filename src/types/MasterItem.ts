@@ -1,6 +1,7 @@
 export interface MasterItemState {
   mItems: MasterItem[];
   mItemsGasIsi: MasterItem[]; // Tambahkan ini
+  mItemGas: MasterItem[];
   categories: CategoryItem[];
   loading: boolean;
   hasSaved: boolean;

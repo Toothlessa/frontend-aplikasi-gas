@@ -13,6 +13,8 @@ import {
   SET_DATA_MITEM_BY_TYPE,
   LOAD_MITEM_GASISI,
   SET_DATA_MITEM_GASISI,
+  LOAD_MITEM_GAS,
+  SET_DATA_MITEM_GAS,
 } from '@/store/storeconstant';
 import { ActionTree } from 'vuex';
 import { MasterItemState } from '@/types/MasterItem';
@@ -70,6 +72,17 @@ const actions: ActionTree<MasterItemState, RootState> = {
       return data;
     } catch (e) {
       console.error('failed to load data masteritem gas isi');
+      throw e;
+    }
+  },
+
+  async [LOAD_MITEM_GAS]({ commit }) {
+    try {
+      const data = await MasterItemService.fetchItemGas();
+      commit(SET_DATA_MITEM_GAS, data);
+      return data;
+    } catch (e) {
+      console.error('failed to load data masteritem gas');
       throw e;
     }
   },
