@@ -11,6 +11,8 @@ export interface MasterItemState {
 
 export interface MasterItem {
   id: number;
+  owner_id?: number | null | undefined;
+  owner_name?: string | null;
   item_name: string;
   item_code: string;
   item_type: string | null | undefined;
@@ -22,18 +24,6 @@ export interface MasterItem {
   active_flag: boolean | string;
 }
 
-export interface RawMasterItem {
-  id: number | string;
-  item_name: string;
-  item_code: string;
-  item_type: string | null | undefined;
-  category_id: string | null | undefined;
-  category_name: string;
-  cost_of_goods_sold: number | string;
-  selling_price: number | string;
-  in_stock: string | string;
-  active_flag: string | string;
-}
 
 export interface CategoryItem {
   id: number;
@@ -87,6 +77,7 @@ function formatPrice(value: number | string): string {
 export const headers: Header<MasterItem>[] = [
   { title: 'Item Name', align: 'start', key: 'item_name' },
   { title: 'Item Code', align: 'start', key: 'item_code' },
+  { title: 'Owner', align: 'start', key: 'owner_name' },
   { title: 'Item Type', align: 'start', key: 'item_type' },
   { title: 'Category', align: 'start', key: 'category_name' },
   {

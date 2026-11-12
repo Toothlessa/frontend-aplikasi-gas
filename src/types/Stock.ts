@@ -33,6 +33,8 @@ export interface Stock {
     id: number;
     no: number;
     item_id: number;
+    owner_id?: number | null;
+    owner_name?: string | null;
     item_name: string;
     item_code: string;
     category: string;
@@ -45,6 +47,8 @@ export interface StockDetail {
     id: number;
     no: number;
     item_id: number;
+    owner_id?: number | null;
+    owner_name?: string | null;
     item_name: string;
     item_code: string;
     category: string;
@@ -77,6 +81,7 @@ export const stockTableColumn: StockTableColumn[] = [
     { key: 'no', align: 'center', title: 'No.' },
     { key: 'item_name', align: 'start', title: 'Item Name' },
     { key: 'item_code', align: 'start', title: 'Item Code' },
+    { key: 'owner_name', align: 'start', title: 'Owner' },
     { key: 'category', align: 'start', title: 'Category' },
     { key: 'cogs', align: 'center', title: 'Cost of Goods' },
     { key: 'selling_price', align: 'center', title: 'Selling Price' },
@@ -88,9 +93,9 @@ export const stockDetailTableColumn: StockDetailTableColumn[] = [
     { key: 'no', align: 'center', title: 'No.' },
     { key: 'item_name', align: 'start', title: 'Item Name' },
     { key: 'item_code', align: 'start', title: 'Item Code' },
+    { key: 'owner_name', align: 'start', title: 'Owner' },
     { key: 'category', align: 'start', title: 'Category' },
     { key: 'stock', align: 'start', title: 'Stock Input' },
     { key: 'created_at', align: 'start', title: 'Date' },
     { key: 'actions', align: 'start', title: 'Actions', sortable: false }
-
 ];

@@ -35,6 +35,8 @@ export default class Validations {
         return "Please fill in the cost of goods.";
       case "The selling price field is required.":
         return "Please fill in the selling price.";
+      case "The owner id field is required.":
+        return "Please select the owner.";
       case "ITEM_NAME_EXISTS":
         return "Item name already exists.";
       default:

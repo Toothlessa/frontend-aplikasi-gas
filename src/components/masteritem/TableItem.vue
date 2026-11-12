@@ -13,25 +13,32 @@
     <!-- In Stock -->
     <template #[`item.in_stock`]="{ item }">
       <v-chip
-        :color="(item as any).raw?.in_stock || item.in_stock ? '#4CAF50' : '#F44336'" 
+        :color="isInStock((item as any).raw?.in_stock ?? item.in_stock) ? '#4CAF50' : '#F44336'" 
         class="status-chip"
         label
         size="small"
       >
-        {{ (item as any).raw?.in_stock || item.in_stock ? 'In Stock' : 'Out of Stock' }}
+        {{ isInStock((item as any).raw?.in_stock ?? item.in_stock) ? 'In Stock' : 'Out of Stock' }}
       </v-chip>
     </template>
 
     <!-- Active Flag -->
     <template #[`item.active_flag`]="{ item }">
       <v-chip
-        :color="(item as any).raw?.active_flag || item.active_flag ? '#00BCD4' : '#9E9E9E'" 
+        :color="isActive((item as any).raw?.active_flag ?? item.active_flag) ? '#00BCD4' : '#9E9E9E'" 
         class="status-chip"
         label
         size="small"
       >
-        {{ (item as any).raw?.active_flag || item.active_flag ? 'Active' : 'Inactive' }}
+        {{ isActive((item as any).raw?.active_flag ?? item.active_flag) ? 'Active' : 'Inactive' }}
       </v-chip>
+    </template>
+
+    <!-- Owner Name -->
+    <template #[`item.owner_name`]="{ item }">
+      <span class="font-weight-medium">
+        {{ (item as any).raw?.owner_name || item.owner_name || '-' }}
+      </span>
     </template>
 
     <!-- Actions -->
@@ -50,7 +57,7 @@
             </v-btn>
           </template>
         </v-tooltip>
-        <v-tooltip :text="item.active_flag || (item as any).raw?.active_flag ? 'Deactivate Item' : 'Activate Item'" location="top">
+        <v-tooltip :text="isActive((item as any).raw?.active_flag ?? item.active_flag) ? 'Deactivate Item' : 'Activate Item'" location="top">
           <template #activator="{ props }">
             <v-btn 
               v-bind="props" 
@@ -59,7 +66,7 @@
               :loading="loadingDeactivateItem === String(item.id || (item as any).raw?.id)"
               @click="$emit('deactivate', (item as any).raw || item)"
             >
-              <v-icon size="22">{{ item.active_flag || (item as any).raw?.active_flag ? 'mdi-toggle-switch-off-outline' : 'mdi-toggle-switch-outline' }}</v-icon>
+              <v-icon size="22">{{ isActive((item as any).raw?.active_flag ?? item.active_flag) ? 'mdi-toggle-switch-off-outline' : 'mdi-toggle-switch-outline' }}</v-icon>
             </v-btn>
           </template>
         </v-tooltip>
@@ -98,6 +105,17 @@ const props = defineProps<{
 defineEmits(['edit', 'deactivate']);
 
 /* -----------------------------------------------------*
+ * STATUS HELPERS                                       *
+ * ---------------------------------------------------- */
+const isActive = (val: unknown): boolean => {
+  return val === true || val === 'Y' || val === 'y' || val === 1 || val === '1';
+};
+
+const isInStock = (val: unknown): boolean => {
+  return val === true || val === 'Y' || val === 'y' || val === 1 || val === '1';
+};
+
+/* -----------------------------------------------------*
  * COMPUTED                                             *
  * ---------------------------------------------------- */
 const tableHeaders = computed(() => {
@@ -111,7 +129,10 @@ const filteredItems = computed(() => {
 
   const keyword = props.search.toLowerCase();
   return props.items.filter(item =>
-    item.item_name?.toLowerCase().includes(keyword)
+    item.item_name?.toLowerCase().includes(keyword) ||
+    item.item_code?.toLowerCase().includes(keyword) ||
+    item.owner_name?.toLowerCase().includes(keyword) ||
+    item.category_name?.toLowerCase().includes(keyword)
   );
 });
 </script>

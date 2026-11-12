@@ -1,108 +1,69 @@
 import { MasterItemApi } from "@/api/MasterItemApi";
-import type { MasterItem } from "@/types"
+import type { MasterItem } from "@/types";
 import { errorHandler } from "@/utils/ErrorHandler";
 import Validations from "@/utils/Validation";
 
 const FALLBACK_MESSAGE = "unknown error, please contact your support";
 
+/**
+ * Wrapper terpusat untuk penanganan error service
+ */
+async function execute<T>(action: () => Promise<T>): Promise<T> {
+  try {
+    return await action();
+  } catch (e) {
+    throw errorHandler.parseError(
+      e,
+      Validations.getErrorMessageCodeFromMasterItem,
+      FALLBACK_MESSAGE
+    );
+  }
+}
+
 export const MasterItemService = {
-
   async createOrUpdate(masteritem: MasterItem): Promise<void> {
-    try {
-      masteritem.id ? await MasterItemApi.update(masteritem.id, masteritem)
-        : await MasterItemApi.create(masteritem);
-
-    } catch (e) {
-      throw errorHandler.parseError(e,
-        Validations.getErrorMessageCodeFromMasterItem,
-        FALLBACK_MESSAGE
-      );
-    }
+    return execute(async () => {
+      if (masteritem.id) {
+        await MasterItemApi.update(masteritem.id, masteritem);
+      } else {
+        await MasterItemApi.create(masteritem);
+      }
+    });
   },
 
   async fetchData(): Promise<MasterItem[]> {
-    try {
-
+    return execute(async () => {
       const response = await MasterItemApi.getAll();
-      return response.data.data.map((item: MasterItem) => ({
-        ...item,
-        active_flag: item.active_flag == 'Y',
-        in_stock: item.in_stock === 'Y',
-      }));
-    } catch (e) {
-      throw errorHandler.parseError(e,
-        Validations.getErrorMessageCodeFromMasterItem,
-        FALLBACK_MESSAGE
-      );
-    }
+      return response.data?.data ?? [];
+    });
   },
 
   async fetchItemByType(itemType: string): Promise<MasterItem[]> {
-    try {
+    return execute(async () => {
       const response = await MasterItemApi.fetchItemByType(itemType);
-      return response.data.data.map((item: MasterItem) => ({
-        ...item,
-        active_flag: item.active_flag == 'Y',
-        in_stock: item.in_stock === 'Y',
-      }));
-    } catch (e) {
-      throw errorHandler.parseError(e,
-        Validations.getErrorMessageCodeFromMasterItem,
-        FALLBACK_MESSAGE
-      );
-    }
+      return response.data?.data ?? [];
+    });
   },
 
   async fetchItemGasIsi(): Promise<MasterItem[]> {
-    try {
+    return execute(async () => {
       const response = await MasterItemApi.getMItemGasIsi();
-      const rawData = response.data?.data;
-
-      if (!rawData) return [];
-
-      const rawItems: MasterItem[] = Array.isArray(rawData) ? rawData : [rawData];
-
-      return rawItems.map((item: MasterItem) => ({
-        ...item,
-        id: Number(item.id),
-        active_flag: item.active_flag === 'Y',
-        in_stock: item.in_stock === 'Y',
-      }));
-    } catch (e) {
-      throw errorHandler.parseError(e,
-        Validations.getErrorMessageCodeFromMasterItem,
-        FALLBACK_MESSAGE
-      );
-    }
+      return response.data?.data ?? [];
+    });
   },
 
   async fetchItemGas(): Promise<MasterItem[]> {
-    try {
+    return execute(async () => {
       const response = await MasterItemApi.getMItemGas();
-      return response.data.data.map((item: MasterItem) => ({
-        ...item,
-        active_flag: item.active_flag == 'Y',
-        in_stock: item.in_stock === 'Y',
-      }));
-    } catch (e) {
-      throw errorHandler.parseError(e,
-        Validations.getErrorMessageCodeFromMasterItem,
-        FALLBACK_MESSAGE
-      )
-    }
+      return response.data?.data ?? [];
+    });
   },
 
   async deactive(id: number): Promise<void> {
-    try {
-
+    return execute(async () => {
       await MasterItemApi.deactive(id);
-    } catch (e) {
-      throw errorHandler.parseError(e,
-        Validations.getErrorMessageCodeFromMasterItem,
-        FALLBACK_MESSAGE
-      );
-    }
-  }
+    });
+  },
+};
 
 
-}
