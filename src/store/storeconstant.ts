@@ -67,6 +67,7 @@ export const SET_DATA_TOP_CUSTOMER = '[mutations] set data top 10 customer trans
  *-----------------------------------------------------*/
 /* actions */
 export const CREATE_ASSET = '[actions] create asset'
+export const UPDATE_ASSET = '[actions] update asset'
 export const LOAD_ASSET = '[actions] load data asset'
 export const DEACTIVE_ASSET = '[actions] deactivate asset'
 export const CREATE_OWNER = '[actions] create owner'
@@ -123,6 +124,24 @@ export const SET_DATA_DEBT = '[mutations] set all data debt'
 export const SET_DATA_SUMMARY_DEBT = '[mutations] set all data summary debt'
 export const SET_DATA_OUTSTANDING_DEBT = '[mutations] set all data outstanding debt'
 export const RESET_DETAIL_DEBT = '[mutations] reset detail debt'
+
+/*-----------------------------------------------------*
+ * RECEIVABLE                                          *
+ * ----------------------------------------------------*/
+/* actions */
+export const LOAD_RECEIVABLES = '[actions] load receivables'
+export const LOAD_OUTSTANDING_RECEIVABLES = '[actions] load outstanding receivables'
+export const LOAD_RECEIVABLE_SUMMARY = '[actions] load receivable summary'
+export const LOAD_RECEIVABLE_DETAIL = '[actions] load receivable detail'
+export const ADD_RECEIVABLE_PAYMENT = '[actions] add receivable payment'
+/* mutations */
+export const SET_RECEIVABLES = '[mutations] set receivables'
+export const SET_OUTSTANDING_RECEIVABLES = '[mutations] set outstanding receivables'
+export const SET_RECEIVABLE_SUMMARY = '[mutations] set receivable summary'
+export const SET_SELECTED_RECEIVABLE = '[mutations] set selected receivable'
+export const SET_LOADING_RECEIVABLE = '[mutations] set loading receivable'
+export const SET_LOADING_RECEIVABLE_SUMMARY = '[mutations] set loading receivable summary'
+export const SET_LOADING_RECEIVABLE_PAYMENT = '[mutations] set loading receivable payment'
 
 /*-----------------------------------------------------*
  * USER                                                *

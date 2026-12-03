@@ -5,6 +5,7 @@ import {
   SET_DATA_OWNER,
   SET_DATA_ASSET_DETAIL,
   SET_LOADING_BUTTON_CREATE,
+  SET_LOADING_BUTTON_UPDATE,
   SET_LOADING_ONE,
   RESET_DETAIL_ASSET
 } from '@/store/storeconstant';
@@ -30,6 +31,9 @@ const mutations: MutationTree<AssetState> = {
   },
   [SET_LOADING_BUTTON_CREATE](state, loading: boolean) {
     state.loadingButtonCreate = loading;
+  },
+  [SET_LOADING_BUTTON_UPDATE](state, loading: boolean) {
+    state.loadingButtonUpdate = loading;
   },
   [SET_HASSAVED](state, value: boolean) {
     state.hasSaved = value;

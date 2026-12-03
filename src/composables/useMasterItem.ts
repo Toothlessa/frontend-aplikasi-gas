@@ -12,12 +12,10 @@ import {
 } from "@/store/storeconstant";
 import { CategoryItem, Field, MasterItem } from "@/types";
 import { useCategoryItem } from "./useCategoryItem";
-import { useOwner } from "./useOwner";
 
 export function useMasterItem() {
     const store = useStore();
     const { categories } = useCategoryItem();
-    const { assetOwners, loadOwners } = useOwner();
 
     /* -----------------------------------------------------*
      * CONSTANT - COMPONENTS                                *
@@ -33,13 +31,6 @@ export function useMasterItem() {
     const selectedCategory = ref<Partial<CategoryItem>>({});
 
     const allFields = computed<Field[]>(() => [
-        {
-            model: "owner_id",
-            label: "Owner",
-            items: assetOwners.value,
-            itemTitle: "name",
-            itemValue: "id",
-        },
         {
             model: "item_type",
             label: "Item Type",
@@ -68,8 +59,6 @@ export function useMasterItem() {
      * ---------------------------------------------------- */
     const defaultItem: Partial<MasterItem> = {
         id: 0,
-        owner_id: null,
-        owner_name: "",
         item_name: "",
         item_code: "",
         item_type: null,
@@ -166,8 +155,6 @@ export function useMasterItem() {
         //mItemsGas,
         mItemsGasIsi,
         loadCategories,
-        loadOwners,
-        assetOwners,
         deactiveItem,
         // createCategory,
 

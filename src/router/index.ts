@@ -16,8 +16,10 @@ const Customer = () => import("@/views/customers/CustomerView.vue");
 const Transaction = () => import("@/views/transaction/TransactionView.vue");
 const Stock = () => import("@/views/stocks/StockView.vue");
 const Debt = () => import("@/views/debts/DebtView.vue");
+const Receivable = () => import("@/views/receivable/ReceivableView.vue");
 const Asset = () => import("@/views/assets/AssetView.vue");
 const AssetDetails = () => import("@/components/assets/AssetDetails.vue");
+const TitipTabung = () => import("@/views/titiptabung/TitipTabungView.vue");
 
 /* ----------------------------------------------------
  * Routes Configuration
@@ -72,6 +74,12 @@ const routes: Array<RouteRecordRaw> = [
     meta: { auth: true },
   },
   {
+    path: "/receivable",
+    name: "Receivable",
+    component: Receivable,
+    meta: { auth: true },
+  },
+  {
     path: "/asset",
     name: "Asset",
     component: Asset,
@@ -82,6 +90,12 @@ const routes: Array<RouteRecordRaw> = [
     name: "AssetDetails",
     component: AssetDetails,
     props: true,
+    meta: { auth: true },
+  },
+  {
+    path: "/titip-tabung",
+    name: "TitipTabung",
+    component: TitipTabung,
     meta: { auth: true },
   },
 ];

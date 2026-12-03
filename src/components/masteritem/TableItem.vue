@@ -34,13 +34,6 @@
       </v-chip>
     </template>
 
-    <!-- Owner Name -->
-    <template #[`item.owner_name`]="{ item }">
-      <span class="font-weight-medium">
-        {{ (item as any).raw?.owner_name || item.owner_name || '-' }}
-      </span>
-    </template>
-
     <!-- Actions -->
     <template #[`item.actions`]="{ item }">
       <div class="action-buttons">
@@ -131,7 +124,6 @@ const filteredItems = computed(() => {
   return props.items.filter(item =>
     item.item_name?.toLowerCase().includes(keyword) ||
     item.item_code?.toLowerCase().includes(keyword) ||
-    item.owner_name?.toLowerCase().includes(keyword) ||
     item.category_name?.toLowerCase().includes(keyword)
   );
 });

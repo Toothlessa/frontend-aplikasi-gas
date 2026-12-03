@@ -14,7 +14,7 @@
                 label="Item"
                 v-model="selectedItem"
                 :items="mItems"
-                :item-title="(item: any) => item.owner_name ? `${item.item_name} (${item.owner_name})` : item.item_name"
+                item-title="item_name"
                 item-value="id"
                 variant="outlined"
                 rounded="lg"
@@ -71,11 +71,6 @@
                 <template v-slot:[`item.no`]="{ index }">
                   {{ index + 1 }}
                 </template>
-                <template v-slot:[`item.owner_name`]="{ item }">
-                  <span class="font-weight-medium">
-                    {{ (item as any).raw?.owner_name || item.owner_name || '-' }}
-                  </span>
-                </template>
                 <template v-slot:[`item.cogs`]="{ item }">
                   {{ formatPrice(item.cogs) }}
                 </template>
@@ -119,11 +114,6 @@
               <template v-slot:[`item.no`]="{ index }">
                 {{ index + 1 }}
               </template>
-              <template v-slot:[`item.owner_name`]="{ item }">
-                <span class="font-weight-medium">
-                  {{ (item as any).raw?.owner_name || item.owner_name || '-' }}
-                </span>
-              </template>
               <template v-slot:[`item.actions`]="{ item }">
                 <v-btn
                   icon="mdi-pencil"
@@ -162,7 +152,7 @@
               label="Item"
               v-model="editedStock.item_id"
               :items="mItems"
-              :item-title="(item: any) => item.owner_name ? `${item.item_name} (${item.owner_name})` : item.item_name"
+              item-title="item_name"
               item-value="id"
               variant="outlined"
               rounded="lg"

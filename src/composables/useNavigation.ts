@@ -32,8 +32,16 @@ export function useNavigation() {
    * ----------------------------------------------------*/
   const pages = [
     { icon: 'mdi-basket-fill', text: 'Stock', to: '/stock' },
-    { icon: 'mdi-cash', text: 'Debt', to: '/debt' },
+    //{ icon: 'mdi-gas-cylinder', text: 'Titip Tabung', to: '/titip-tabung' },
+    //{ icon: 'mdi-cash', text: 'Debt', to: '/debt' },
+    //{ icon: 'mdi-cash-multiple', text: 'Receivable', to: '/receivable' },
     { icon: 'mdi-account-group', text: 'User', to: '/users' },
+  ];
+
+  const transactionPageChild = [
+    ['mdi-file-document-outline', 'Transaction', '/transaction'],
+    ['mdi-gas-cylinder', 'Pending Transaction', '/titip-tabung'],
+    ['mdi-cash-multiple', 'Receivable', '/receivable'],
   ];
 
   const masterPageChild = [
@@ -67,6 +75,7 @@ export function useNavigation() {
     savedTheme,
 
     pages,
+    transactionPageChild,
     masterPageChild,
 
     router,

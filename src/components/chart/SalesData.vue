@@ -163,7 +163,7 @@ const updateChartData = (val: typeof last30DaysTransaction.value) => {
         backgroundColor: isDark.value ? "rgba(46, 191, 175, 0.2)" : "#2EBFAF",
         borderColor: "#2EBFAF",
         borderWidth: 2.5,
-        fill: true,
+        fill: false,
         tension: 0.35,
         pointBackgroundColor: "#2EBFAF",
         pointBorderColor: isDark.value ? "#1e1e24" : "#ffffff",

@@ -55,7 +55,9 @@ export function useTransaction() {
     total: 0,
     description: "",
     customer_id: null,
-    item_id: store.getters['masteritem/getMItemsGasIsi']?.[0]?.id ?? undefined
+    item_id: store.getters['masteritem/getMItemsGasIsi']?.[0]?.id ?? undefined,
+    payment_method: 'CASH',
+    paid_amount: null,
   });
 
   const getDefaultItem = (currentItemId?: Transaction['item_id']): Partial<Transaction> => {
@@ -69,7 +71,9 @@ export function useTransaction() {
       description: "",
       item_id: currentItemId ?? transactionData.item_id ?? defaultGasItemId,
       stockId: 0,
-      customer_id: null
+      customer_id: null,
+      payment_method: 'CASH',
+      paid_amount: null,
     };
   };
 
@@ -81,6 +85,12 @@ export function useTransaction() {
     { name: "Rp 19.000", value: 19000 },
     { name: "Rp 20.000", value: 20000 }
   ];
+
+  const calculatedTotal = computed(() => (Number(transactionData.amount) || 0) * (Number(transactionData.quantity) || 0));
+  const remainingReceivable = computed(() => Math.max(calculatedTotal.value - (Number(transactionData.paid_amount) || 0), 0));
+
+  const calculatedUpdateTotal = computed(() => (Number(transactionUpdate.amount) || 0) * (Number(transactionUpdate.quantity) || 0));
+  const remainingUpdateReceivable = computed(() => Math.max(calculatedUpdateTotal.value - (Number(transactionUpdate.paid_amount) || 0), 0));
 
   const resetTransactionData = () => {
     const defaultGasItemId = store.getters['masteritem/getMItemsGasIsi']?.[0]?.id;
@@ -96,7 +106,9 @@ export function useTransaction() {
       description: "",
       customer_id: null,
       stockId: 0,
-      item_id: currentItemId // Pertahankan item_id yang aktif
+      item_id: currentItemId, // Pertahankan item_id yang aktif
+      payment_method: 'CASH',
+      paid_amount: null,
     });
 
     editedIndex.value = -1;
@@ -127,10 +139,97 @@ export function useTransaction() {
     return date.toISOString().split("T")[0];
   };
 
+  const isPartialPayment = (item: any, value?: any): boolean => {
+    if (!item && !value) return false;
+    const raw = item?.raw || item || {};
+
+    const pm = String(raw.payment_method || raw.paymentMethod || raw.payment_type || value || '').toUpperCase();
+    const ps = String(raw.payment_status || raw.paymentStatus || '').toUpperCase();
+    const status = String(raw.status || '').toUpperCase();
+
+    // Calculate total amount and paid amount
+    const totalAmount = Number(raw.total || ((Number(raw.amount || 0)) * (Number(raw.quantity || 0))) || 0);
+    const paidAmount = (raw.paid_amount !== undefined && raw.paid_amount !== null) ? Number(raw.paid_amount) : null;
+
+    // 1. Check Paid-in-Full indicators FIRST
+    const hasZeroRemaining = (raw.remaining_amount !== undefined && raw.remaining_amount !== null && Number(raw.remaining_amount) <= 0) ||
+                             (raw.sisa !== undefined && raw.sisa !== null && Number(raw.sisa) <= 0) ||
+                             (raw.receivable && raw.receivable.remaining_amount !== undefined && Number(raw.receivable.remaining_amount) <= 0);
+
+    const isPaidCoversTotal = totalAmount > 0 && paidAmount !== null && paidAmount >= totalAmount;
+
+    const isStatusPaid = ps === 'PAID' || status === 'PAID' || (raw.receivable && String(raw.receivable.status).toUpperCase() === 'PAID');
+
+    const hasReceivablesList = Array.isArray(raw.receivables) && raw.receivables.length > 0;
+    const allReceivablesPaid = hasReceivablesList && raw.receivables.every((r: any) => String(r.status).toUpperCase() === 'PAID' || Number(r.remaining_amount) <= 0);
+
+    if (isPaidCoversTotal || isStatusPaid || (hasZeroRemaining && !['UNPAID', 'PARTIAL'].includes(ps)) || allReceivablesPaid) {
+      return false; // Confirmed LUNAS!
+    }
+
+    // Explicit cash/transfer payment method with no remaining balance is LUNAS
+    const isExplicitCash = ['CASH', 'TUNAI', 'TRANSFER', 'QRIS', 'DEBIT'].includes(pm);
+    if (isExplicitCash) {
+      const hasPositiveRemaining = (raw.remaining_amount !== undefined && Number(raw.remaining_amount) > 0) ||
+                                   (raw.sisa !== undefined && Number(raw.sisa) > 0) ||
+                                   (raw.receivable && Number(raw.receivable.remaining_amount) > 0 && String(raw.receivable.status).toUpperCase() !== 'PAID');
+      if (!hasPositiveRemaining) {
+        return false; // Confirmed LUNAS!
+      }
+    }
+
+    // 2. Check Partial / Belum Lunas indicators
+    if (['PARTIAL', 'TEMPO', 'CICIL', 'UNPAID', 'CREDIT'].includes(pm)) {
+      return true;
+    }
+
+    if (['PARTIAL', 'UNPAID', 'TEMPO', 'CICIL'].includes(ps) || ['PARTIAL', 'UNPAID', 'TEMPO', 'CICIL'].includes(status)) {
+      return true;
+    }
+
+    if (raw.receivable) {
+      const recRemaining = Number(raw.receivable.remaining_amount);
+      const recStatus = String(raw.receivable.status || '').toUpperCase();
+      if (recRemaining > 0 || (recStatus && recStatus !== 'PAID')) {
+        return true;
+      }
+    }
+
+    if (hasReceivablesList) {
+      const anyUnpaid = raw.receivables.some((r: any) => Number(r.remaining_amount) > 0 || String(r.status || '').toUpperCase() !== 'PAID');
+      if (anyUnpaid) return true;
+    }
+
+    if (raw.remaining_amount !== undefined && raw.remaining_amount !== null && Number(raw.remaining_amount) > 0) {
+      return true;
+    }
+
+    if (raw.sisa !== undefined && raw.sisa !== null && Number(raw.sisa) > 0) {
+      return true;
+    }
+
+    if (totalAmount > 0 && paidAmount !== null && paidAmount < totalAmount) {
+      return true;
+    }
+
+    if (raw.is_paid === false || raw.is_paid === 0 || raw.isPaid === false) {
+      return true;
+    }
+
+    return false;
+  };
+
   const editTransaction = (item: Transaction) => {
     console.log("ITEM DATA:", item);
     editedIndex.value = transactions.value.findIndex(t => t.id === item.id);
-    Object.assign(transactionUpdate, item);
+    const isPartial = isPartialPayment(item);
+    const itemTotal = Number(item.total || ((Number(item.amount) || 0) * (Number(item.quantity) || 0)));
+    Object.assign(transactionUpdate, {
+      ...item,
+      total: itemTotal,
+      payment_method: isPartial ? 'PARTIAL' : (item.payment_method === 'PARTIAL' ? 'CASH' : (item.payment_method || 'CASH')),
+      paid_amount: isPartial ? (item.paid_amount ?? 0) : (item.paid_amount ?? itemTotal),
+    });
 
     // Ensure customer_id is assigned as a number, as backend might return string
     if (item.customer_id) {
@@ -263,10 +362,15 @@ export function useTransaction() {
     loadingData,
     isSaveDisabled,
     isUpdateDisabled,
+    calculatedTotal,
+    remainingReceivable,
+    calculatedUpdateTotal,
+    remainingUpdateReceivable,
 
     // utilities
     getColorByDescription,
     getDateOptions,
+    isPartialPayment,
 
     resetTransactionData,
     resetTransactionUpdate,

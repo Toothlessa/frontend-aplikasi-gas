@@ -6,3 +6,5 @@ export * from './Stock';
 export * from './Transaction';
 export * from './Debt';
 export * from './User';
+export * from './Receivable';
+export * from './TitipTabung';

@@ -34,6 +34,7 @@
             <v-progress-circular indeterminate size="20" width="2" color="#66BB6A" />
           </template>
         </v-list-item>
+        <!-- asasdsa 
         <v-list-item
           prepend-icon="mdi-file-document-outline"
           title="Transaction"
@@ -45,6 +46,45 @@
             <v-progress-circular indeterminate size="20" width="2" color="#66BB6A" />
           </template>
         </v-list-item>
+        <v-list-item
+          prepend-icon="mdi-gas-cylinder"
+          title="Pending Transaction"
+          class="nav-item"
+          rounded="xl"
+          @click="handleNavigation('/titip-tabung')"
+        >
+          <template v-slot:append v-if="loadingPath === '/titip-tabung'">
+            <v-progress-circular indeterminate size="20" width="2" color="#66BB6A" />
+          </template>
+        </v-list-item>
+
+        -->
+        <!-- Transaction Group -->
+        <v-list-group value="Transaction" class="nav-group">
+          <template #activator="{ props }">
+            <v-list-item
+              v-bind="props"
+              title="Transaction"
+              prepend-icon="mdi-file-cabinet"
+              class="nav-item"
+              rounded="xl"
+            />
+          </template>
+
+          <v-list-item
+            v-for="([icon, title, to], i) in transactionPageChild"
+            :key="i"
+            :prepend-icon="icon"
+            :title="title"
+            class="nav-subitem"
+            rounded="xl"
+            @click="handleNavigation(to)"
+          >
+            <template v-slot:append v-if="loadingPath === to">
+              <v-progress-circular indeterminate size="20" width="2" color="#66BB6A" />
+            </template>
+          </v-list-item>
+        </v-list-group>
 
         <!-- Master Group -->
         <v-list-group value="Master" class="nav-group">
@@ -254,6 +294,7 @@ import { useAuth } from '@/composables/useAuth';
     isDarkTheme,
     
     pages,
+    transactionPageChild,
     masterPageChild,
     
     search,

@@ -5,7 +5,8 @@ import {
   AssetState,  
   StockState,
   DebtState, 
-  UserState 
+  UserState,
+  ReceivableState
 } from '@/types';
 import { AuthState } from '@/types/Auth';
 import { TransactionState } from '@/types/Transaction';
@@ -20,4 +21,5 @@ export interface RootState {
   debt: DebtState;
   user: UserState;
   auth: AuthState;
+  receivable: ReceivableState;
 }

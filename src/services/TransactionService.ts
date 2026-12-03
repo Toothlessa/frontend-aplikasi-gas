@@ -8,10 +8,25 @@ const FALLBACK_MESSAGE = "unknown error, please contact your support";
 export const TransactionService = {
     async createOrUpdateTransaction(transaction: Transaction): Promise<void> {
         try {
-            transaction.stock = -(transaction.quantity || 1)
-            transaction.total = (transaction.amount) * (transaction.quantity || 1);
-            transaction.payment_method = 'CASH';
-            transaction.paid_amount = transaction.amount;
+            transaction.stock = -(transaction.quantity || 1);
+            transaction.total = (transaction.amount || 0) * (transaction.quantity || 1);
+
+            if (!transaction.payment_method) {
+                transaction.payment_method = 'CASH';
+            }
+
+            if (transaction.payment_method === 'PARTIAL') {
+                if (Number(transaction.paid_amount) >= transaction.total && transaction.total > 0) {
+                    transaction.payment_method = 'CASH';
+                    transaction.paid_amount = transaction.total;
+                } else {
+                    transaction.paid_amount = transaction.paid_amount !== null && transaction.paid_amount !== undefined
+                        ? Number(transaction.paid_amount)
+                        : 0;
+                }
+            } else {
+                transaction.paid_amount = transaction.total;
+            }
 
             transaction.id
                 ? await TransactionApi.updateTransaction(transaction.id, transaction)

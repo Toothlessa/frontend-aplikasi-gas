@@ -14,6 +14,7 @@ const state = (): AssetState => ({
   loading: false,
   loadingOwner: false,
   loadingButtonCreate: false,
+  loadingButtonUpdate: false,
   hasSaved: false,
   headerAsset: [],
   headerAssetDetail: [],

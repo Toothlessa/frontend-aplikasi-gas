@@ -121,7 +121,6 @@ const {
   createItem,
   loadMasterItem,
   loadCategories,
-  loadOwners,
   deactiveItem,
 
   hasSaved,
@@ -151,7 +150,6 @@ const {
 onMounted(() => {
   onLoadMasterItem();
   onLoadCategories();
-  onLoadOwners();
 });
 
   /* ======================================================*
@@ -222,14 +220,6 @@ const onLoadMasterItem = async () => {
 const onLoadCategories = async () => {
   try {
     await loadCategories();
-  } catch (e) {
-    validationError(e);
-  }
-};
-
-const onLoadOwners = async () => {
-  try {
-    await loadOwners();
   } catch (e) {
     validationError(e);
   }

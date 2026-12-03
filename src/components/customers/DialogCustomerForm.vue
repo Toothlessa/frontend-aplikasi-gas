@@ -1,8 +1,15 @@
 <template>
   <v-dialog v-model="localDialog" max-width="600px" persistent>
-    <v-card class="dialog-card" rounded="xl">
+    <v-card 
+      class="dialog-card" 
+      rounded="xl"
+      :class="isDark ? 'dialog-card-dark' : 'dialog-card-light'"
+    >
       <!-- Header -->
-      <v-card-title class="dialog-header">
+      <v-card-title 
+        class="dialog-header"
+        :class="isDark ? 'dialog-header-dark' : 'dialog-header-light'"
+      >
         <v-icon size="26" class="mr-3">{{ isEdit ? 'mdi-account-edit-outline' : 'mdi-account-plus-outline' }}</v-icon>
         <span class="text-h6 font-weight-medium">
           {{ isEdit ? 'Edit Customer' : 'Add New Customer' }}
@@ -30,10 +37,13 @@
       </v-card-text>
 
       <!-- Actions -->
-      <v-card-actions class="dialog-actions">
+      <v-card-actions 
+        class="dialog-actions"
+        :class="isDark ? 'dialog-actions-dark' : 'dialog-actions-light'"
+      >
         <v-btn
           variant="text"
-          class="cancel-btn"
+          :class=" isDark ? 'cancel-btn-dark' : 'cancel-btn'"
           :loading="props.loadingButtonCancel"
           @click="$emit('close')"
         >
@@ -53,8 +63,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch } from 'vue';
+import { ref, reactive, watch, computed } from 'vue';
+import { useTheme } from 'vuetify';
 import type { Customer, CustomerField } from '@/types/Customer';
+
+/*
+* Use  (Light/Dark)Theme
+*/
+const theme = useTheme();
+const isDark =  computed(() => theme.global.current.value.dark);
 
 /* =========================================================
  * Props
@@ -130,13 +147,27 @@ watch(
 
 
 <style scoped>
-.dialog-card {
+.dialog-card-light {
   box-shadow: 0 10px 30px -5px rgba(0,0,0,0.2) !important;
-  background: #f9f9f9;
+  background: #ffffff !important;
 }
 
-.dialog-header {
+.dialog-card-dark {
+  box-shadow: 0 10px 30px -5px rgba(0,0,0,0.5) !important;
+  background: #1e1e24 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.dialog-header-light {
   background: linear-gradient(to right, #1e88e5, #42a5f5);
+  color: white;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+}
+
+.dialog-header-dark {
+  background: linear-gradient(135deg, #1565C0 0%, #1976D2 100%);
   color: white;
   padding: 16px 24px;
   display: flex;
@@ -147,15 +178,27 @@ watch(
   margin-bottom: 12px;
 }
 
-.dialog-actions {
+.dialog-actions-light{
   padding: 16px 24px;
-  background-color: #f1f1f1;
+  background-color: #f7f9fa;
   border-top: 1px solid #e0e0e0;
+  justify-content: flex-end;
+}
+
+.dialog-actions-dark{
+  padding: 16px 24px;
+  background-color: #1a1a20;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   justify-content: flex-end;
 }
 
 .cancel-btn {
   color: #555;
+  margin-right: 8px;
+}
+
+.cancel-btn-dark{
+  color: #cbd5e1;
   margin-right: 8px;
 }
 

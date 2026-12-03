@@ -35,8 +35,6 @@ export default class Validations {
         return "Please fill in the cost of goods.";
       case "The selling price field is required.":
         return "Please fill in the selling price.";
-      case "The owner id field is required.":
-        return "Please select the owner.";
       case "ITEM_NAME_EXISTS":
         return "Item name already exists.";
       default:
@@ -92,6 +90,10 @@ export default class Validations {
         return "Please select an owner.";
       case "The quantity field is required.":
         return "Please fill in the quantity.";
+      case "The quantity field must not be 0.":
+        return "Quantity cannot be 0.";
+      case "The flag field is required.":
+        return "Please select transaction type (Masuk / Keluar).";
       case "The cogs field is required.":
         return "Please fill in the cost of goods.";
       case "The selling price field is required.":
@@ -140,6 +142,28 @@ export default class Validations {
         return "Please select a customer.";
       default:
         return "Unexpected error occurred. Please try again.";
+    }
+  }
+
+  /*======================================================*
+  * ERROR CODE RECEIVABLE                                 *
+  * =======================================================*/
+  static getErrorMessageCodeFromReceivable(errorCode: string): string {
+    switch (errorCode) {
+      case "AMOUNT_EXCEEDS_REMAINING_BALANCE":
+        return "Jumlah pembayaran melebihi sisa tagihan piutang.";
+      case "RECEIVABLE_ALREADY_PAID":
+        return "Piutang ini sudah lunas.";
+      case "RECEIVABLE_NOT_FOUND":
+        return "Data piutang tidak ditemukan.";
+      case "The amount field is required.":
+        return "Silakan masukkan nominal pembayaran.";
+      case "The amount field must be at least 1.":
+        return "Nominal pembayaran minimal Rp 1.";
+      case "The payment method field is required.":
+        return "Silakan pilih metode pembayaran.";
+      default:
+        return "Terjadi kesalahan. Silakan coba beberapa saat lagi.";
     }
   }
 

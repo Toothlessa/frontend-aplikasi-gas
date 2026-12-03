@@ -1,5 +1,6 @@
 import {
   CREATE_ASSET,
+  UPDATE_ASSET,
   CREATE_OWNER,
   DEACTIVE_OWNER,
   LOAD_ASSET,
@@ -11,6 +12,7 @@ import {
   SET_LOADING,
   SET_DATA_ASSET_DETAIL,
   SET_LOADING_BUTTON_CREATE,
+  SET_LOADING_BUTTON_UPDATE,
   SET_LOADING_ONE,
   RESET_DETAIL_ASSET,
 } from '@/store/storeconstant';
@@ -36,11 +38,10 @@ const actions: ActionTree<AssetState, RootState> = {
   async [CREATE_ASSET]({ commit }, asset) {
     commit(SET_LOADING_BUTTON_CREATE, true);
     try {
-      await AssetService.createOrUpdateAsset(asset);
-
+      await AssetService.createAsset(asset);
       commit(SET_HASSAVED, true);
       setTimeout(() => {
-        commit(SET_HASSAVED, false)
+        commit(SET_HASSAVED, false);
         commit(SET_LOADING_BUTTON_CREATE, false);
       }, 2000);
     } catch (e) {
@@ -48,6 +49,23 @@ const actions: ActionTree<AssetState, RootState> = {
       throw e;
     } finally {
       commit(SET_LOADING_BUTTON_CREATE, false);
+    }
+  },
+
+  async [UPDATE_ASSET]({ commit }, asset) {
+    commit(SET_LOADING_BUTTON_UPDATE, true);
+    try {
+      await AssetService.updateAsset(asset.id, asset);
+      commit(SET_HASSAVED, true);
+      setTimeout(() => {
+        commit(SET_HASSAVED, false);
+        commit(SET_LOADING_BUTTON_UPDATE, false);
+      }, 2000);
+    } catch (e) {
+      console.error('Failed to update asset');
+      throw e;
+    } finally {
+      commit(SET_LOADING_BUTTON_UPDATE, false);
     }
   },
 

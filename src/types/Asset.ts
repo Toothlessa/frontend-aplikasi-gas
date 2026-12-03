@@ -8,6 +8,7 @@ export interface AssetState {
   loading: boolean;
   loadingOwner: boolean;
   loadingButtonCreate: boolean;
+  loadingButtonUpdate: boolean;
   hasSaved: boolean;
   selectedAsset: Asset[] | null;
 }
@@ -23,6 +24,8 @@ export interface AssetField {
   onEnterSubmit?: boolean;
 }
 
+export type AssetFlag = 'MASUK' | 'KELUAR';
+
 export interface Asset {
   id: number;
   owner_id: number;
@@ -30,11 +33,12 @@ export interface Asset {
   owner_name: string;
   item_name: string;
   quantity: number;
-  cogs: number;
-  selling_price: number;
-  description: string;
-  created_at: Date | string;
-  created_by: number | string;
+  flag?: AssetFlag | string;
+  cogs?: number | null;
+  selling_price?: number | null;
+  description?: string | null;
+  created_at?: Date | string;
+  created_by?: number | string;
 }
 
 export interface Owner {
@@ -77,12 +81,13 @@ export const headerAsset: HeaderAsset[] = [
 ];
 
 export const headerAssetDetail: HeaderAsset[] = [
-  { title: 'Name', key: 'item_name', sortable: true, class: 'text-subtitle-1', align: 'start', },
-  { title: 'Owner', key: 'owner_name', sortable: true, class: 'text-subtitle-1', align: 'start', },
-  { title: 'Description', key: 'description', sortable: true, class: 'text-subtitle-1', align: 'start', },
-  { title: 'Quantity', key: 'quantity', sortable: true, class: 'text-subtitle-1', align: 'center', },
-  { title: 'Cost', key: 'cogs', sortable: true, class: 'text-subtitle-1', align: 'center', },
-  { title: 'Price', key: 'selling_price', sortable: true, class: 'text-subtitle-1', align: 'center', },
-  { title: 'Date', key: 'created_at', sortable: true, class: 'text-subtitle-1', align: 'center', },
+  { title: 'Name', key: 'item_name', sortable: true, class: 'text-subtitle-1', align: 'start' },
+  { title: 'Owner', key: 'owner_name', sortable: true, class: 'text-subtitle-1', align: 'start' },
+  { title: 'Type', key: 'flag', sortable: true, class: 'text-subtitle-1', align: 'center' },
+  { title: 'Quantity', key: 'quantity', sortable: true, class: 'text-subtitle-1', align: 'center' },
+  { title: 'Cost', key: 'cogs', sortable: true, class: 'text-subtitle-1', align: 'center' },
+  { title: 'Price', key: 'selling_price', sortable: true, class: 'text-subtitle-1', align: 'center' },
+  { title: 'Description', key: 'description', sortable: true, class: 'text-subtitle-1', align: 'start' },
+  { title: 'Date', key: 'created_at', sortable: true, class: 'text-subtitle-1', align: 'center' },
   { title: 'Actions', key: 'actions', sortable: false, class: 'text-subtitle-1', align: 'center' },
-]
+];

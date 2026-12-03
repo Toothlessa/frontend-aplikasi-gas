@@ -4,6 +4,7 @@ import store from "@/store/store";
 
 import {
   CREATE_ASSET,
+  UPDATE_ASSET,
   CREATE_OWNER,
   LOAD_ASSET,
   LOAD_ASSET_DETAILS_BY_SUMMARY,
@@ -23,7 +24,11 @@ export function useAsset() {
   const isNavigatingBack = ref(false);
   const loadingDetailKey = ref<string | null>(null);
 
-  const assetData = reactive<Partial<Asset>>({});
+  const assetData = reactive<Partial<Asset>>({
+    flag: 'MASUK',
+    cogs: null,
+    selling_price: null,
+  });
   const newOwnerData = ref<Partial<Owner>>({});
 
   const createDefaultAsset = (): Asset => ({
@@ -33,8 +38,9 @@ export function useAsset() {
     owner_name: '',
     item_name: '',
     quantity: 0,
-    cogs: 0,
-    selling_price: 0,
+    flag: 'MASUK',
+    cogs: null,
+    selling_price: null,
     description: '',
     created_at: '',
     created_by: '',
@@ -47,12 +53,13 @@ export function useAsset() {
    * ---------------------------------------------------- */
   const resetAssetForm = () => {
     Object.assign(assetData, {
-      item_id: "",
-      owner_id: "",
-      quantity: 0,
-      cogs: 0,
-      selling_price: 0,
-      description: "",
+      item_id: undefined,
+      owner_id: undefined,
+      quantity: undefined,
+      flag: 'MASUK',
+      cogs: null,
+      selling_price: null,
+      description: '',
     });
   };
 
@@ -96,6 +103,7 @@ export function useAsset() {
   const loading = computed(() => store.state.asset.loading);
   const loadingOwner = computed(() => store.state.asset.loadingOwner);
   const loadingButtonCreate = computed(() => store.state.asset.loadingButtonCreate);
+  const loadingButtonUpdate = computed(() => store.state.asset.loadingButtonUpdate);
 
   /* -----------------------------------------------------*
    * VUEX ACTION WRAPPERS                                 *
@@ -110,6 +118,7 @@ export function useAsset() {
   };
 
   const createAsset = (asset: Partial<Asset>) => store.dispatch(`asset/${CREATE_ASSET}`, asset);
+  const updateAsset = (asset: Partial<Asset>) => store.dispatch(`asset/${UPDATE_ASSET}`, asset);
   const createOwner = (ownerData: Partial<Owner>) => store.dispatch(`asset/${CREATE_OWNER}`, ownerData);
 
   /* -----------------------------------------------------*
@@ -139,8 +148,10 @@ export function useAsset() {
     loading,
     loadingOwner,
     loadingButtonCreate,
+    loadingButtonUpdate,
 
     createAsset,
+    updateAsset,
     createOwner,
 
     loadAssets,

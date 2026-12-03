@@ -1,8 +1,15 @@
 <template>
   <v-dialog v-model="localDialog" max-width="600px" persistent>
-    <v-card class="dialog-card" rounded="xl">
+    <v-card 
+      class="dialog-card" 
+      rounded="xl"
+      :class="isDark ? 'dialog-card-dark' : 'dialog-card-light'"
+    >
       <!-- Header -->
-      <v-card-title class="dialog-header">
+      <v-card-title 
+        class="dialog-header"
+        :class="isDark ? 'dialog-header-dark' : 'dialog-header-light'"
+        >
         <v-icon size="26" class="mr-3">{{ isEdit ? 'mdi-pencil-outline' : 'mdi-plus-box-outline' }}</v-icon>
         <span class="text-h6 font-weight-medium">
           {{ isEdit ? 'Edit Item' : 'Create New Item' }}
@@ -55,10 +62,13 @@
       </v-card-text>
 
       <!-- Actions -->
-      <v-card-actions class="dialog-actions">
+      <v-card-actions 
+        class="dialog-actions"
+        :class="isDark ? 'dialog-actions-dark' : 'dialog-actions-light'"     
+      >
         <v-btn
           prepend-icon="mdi-shape-plus"
-          color="cyan-darken-1"
+          :color="isDark ? 'cyan-accent-3': 'cyan-darken-1'" 
           variant="text"
           class="add-category-btn"
           @click="$emit('add-category')"
@@ -68,7 +78,7 @@
         <v-spacer />
         <v-btn
           variant="text"
-          class="cancel-btn"
+          :class="isDark ? 'cancel-btn-dark' : 'cancel-btn'"
           :loading="loadingCancel"
           @click="$emit('close')"
         >
@@ -89,8 +99,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, reactive } from 'vue';
+import { ref, watch, reactive, computed } from 'vue';
+import { useTheme } from 'vuetify';
 import type { MasterItem, Field } from '@/types/MasterItem';
+
+const theme = useTheme();
+const isDark = computed(() => theme.global.current.value.dark);
 
 /* ======================================================*
  * PROPS                                                  *
@@ -158,13 +172,27 @@ watch(
 
 
 <style scoped>
-.dialog-card {
+.dialog-card-light {
   box-shadow: 0 10px 30px -5px rgba(0,0,0,0.2) !important;
-  background: #f9f9f9;
+  background: #ffffff !important;
 }
 
-.dialog-header {
-  background: linear-gradient(to right, #00BCD4, #4DD0E1); /* Cyan shades */
+.dialog-card-dark {
+  box-shadow: 0 10px 30px -5px rgba(0,0,0,0.5) !important;
+  background: #1e1e24 !important;
+  border: 1px solid rgba(255, 255, 255, 008) !important;
+}
+
+.dialog-header-light {
+  background: linear-gradient(135deg, #00BCD4 0%, #26C6DA 100%);
+  color: white;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+}
+
+.dialog-header-dark {
+  background: linear-gradieng(135deg, #00838F 0%, #0097A7 100%);
   color: white;
   padding: 16px 24px;
   display: flex;
@@ -175,16 +203,28 @@ watch(
   margin-bottom: 12px;
 }
 
-.dialog-actions {
+.dialog-actions-light {
   padding: 16px 24px;
-  background-color: #f1f1f1;
+  background-color: #f7f9fa;
   border-top: 1px solid #e0e0e0;
+  justify-content: flex-end;
+}
+
+.dialog-actions-dark {
+  padding: 16px 24px;
+  background-color: #1a1a20;
+  border-top: 1px solid rgba(255, 255, 255, 0,08);
   justify-content: flex-end;
 }
 
 .cancel-btn {
   color: #555;
   margin-right: 8px;
+}
+
+.cancel-btn-dark {
+  color: #cbd5e1;
+  margin-right: 8px
 }
 
 .save-btn {

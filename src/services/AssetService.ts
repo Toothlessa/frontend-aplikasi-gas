@@ -7,11 +7,19 @@ const FALLBACK_MESSAGE = "unknown error, please contact your support";
 
 export const AssetService = {
 
-    async createOrUpdateAsset(asset: Asset): Promise<void> {
+    async createAsset(asset: Partial<Asset>): Promise<void> {
         try {
-            asset.id
-                ? await AssetApi.updateAsset(asset.id, asset)
-                : await AssetApi.createAsset(asset);
+            await AssetApi.createAsset(asset as Asset);
+        } catch (e) {
+            throw errorHandler.parseError(e,
+                Validations.getErrorMessageCodeFromAsset,
+                FALLBACK_MESSAGE);
+        }
+    },
+
+    async updateAsset(id: number, asset: Partial<Asset>): Promise<void> {
+        try {
+            await AssetApi.updateAsset(id, asset as Asset);
         } catch (e) {
             throw errorHandler.parseError(e,
                 Validations.getErrorMessageCodeFromAsset,
@@ -30,7 +38,7 @@ export const AssetService = {
         }
     },
 
-    async fetchAssetDetailSummary(ownerId: number, itemId: number): Promise<void> {
+    async fetchAssetDetailSummary(ownerId: number, itemId: number): Promise<Asset[]> {
         try {
             const response = await AssetApi.fetchAssetDetailSummary(ownerId, itemId);
             return response.data.data;

@@ -9,7 +9,7 @@ import stock from './modules/stock/index';
 import transaction from './modules/transaction/index';
 import debt from './modules/debt/index';
 import user from './modules/user/index';
-
+import receivable from './modules/receivable/index';
 
 const store = createStore({
     modules: {
@@ -21,6 +21,7 @@ const store = createStore({
         transaction,
         debt,
         user,
+        receivable,
     },
 });
 

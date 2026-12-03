@@ -29,9 +29,26 @@
         <!-- Left Column: Input Form -->
         <v-col cols="12" md="3">
           <v-card class="form-card rounded-xl elevation-2" :class="isDark ? 'form-card-dark' : 'form-card-light'">
-            <v-card-title :class="isDark ? 'card-header-dark' : 'card-header-light'">
-              <v-icon start>mdi-cash-register</v-icon>
-              New Transaction
+            <v-card-title :class="isDark ? 'card-header-dark' : 'card-header-light'" class="d-flex align-center justify-space-between">
+              <div class="d-flex align-center">
+                <v-icon
+                  start
+                  :color="transactionData.payment_method === 'PARTIAL' ? (isDark ? 'amber-accent-2' : 'amber-lighten-4') : ''"
+                >
+                  {{ transactionData.payment_method === 'PARTIAL' ? 'mdi-cash-minus' : 'mdi-cash-register' }}
+                </v-icon>
+                <span>New Transaction</span>
+              </div>
+              <v-chip
+                v-if="transactionData.payment_method === 'PARTIAL'"
+                size="x-small"
+                color="amber-accent-2"
+                variant="flat"
+                class="text-black font-weight-bold"
+              >
+                <v-icon start size="12" color="amber-darken-4">mdi-cash-minus</v-icon>
+                Belum Lunas
+              </v-chip>
             </v-card-title>
             <v-card-text class="pa-5">
 
@@ -111,6 +128,128 @@
                 :disabled="!fieldDisabled"
                 class="mt-2"
               />
+
+              <!-- Payment Method Section -->
+              <div class="mb-3">
+                <label class="text-caption font-weight-medium d-block mb-1" :style="{ color: isDark ? '#94a3b8' : '#64748b' }">
+                  Metode Pembayaran
+                </label>
+                <v-btn-toggle
+                  v-model="transactionData.payment_method"
+                  mandatory
+                  rounded="lg"
+                  variant="outlined"
+                  divided
+                  class="w-100"
+                  density="compact"
+                >
+                  <v-btn
+                    value="CASH"
+                    class="flex-grow-1"
+                    :color="transactionData.payment_method === 'CASH' ? 'cyan-darken-1' : undefined"
+                    :variant="transactionData.payment_method === 'CASH' ? 'flat' : 'outlined'"
+                  >
+                    <v-icon
+                      start
+                      size="16"
+                      :color="transactionData.payment_method === 'CASH' ? 'white' : (isDark ? 'cyan-accent-3' : 'cyan-darken-2')"
+                    >
+                      mdi-cash-check
+                    </v-icon>
+                    Lunas
+                  </v-btn>
+                  <v-btn
+                    value="PARTIAL"
+                    class="flex-grow-1"
+                    :color="transactionData.payment_method === 'PARTIAL' ? 'amber-darken-3' : undefined"
+                    :variant="transactionData.payment_method === 'PARTIAL' ? 'flat' : 'outlined'"
+                  >
+                    <v-icon
+                      start
+                      size="16"
+                      :color="transactionData.payment_method === 'PARTIAL' ? 'white' : (isDark ? 'amber-accent-3' : 'amber-darken-3')"
+                    >
+                      mdi-cash-minus
+                    </v-icon>
+                    Tempo / Cicil
+                  </v-btn>
+                </v-btn-toggle>
+              </div>
+
+              <!-- Partial / Receivable Box -->
+              <v-expand-transition>
+                <div
+                  v-if="transactionData.payment_method === 'PARTIAL'"
+                  class="pa-3 rounded-lg mb-3"
+                  :class="isDark ? 'partial-box--dark' : 'partial-box--light'"
+                >
+                  <div class="d-flex align-center justify-space-between mb-2">
+                    <span class="text-caption font-weight-bold" :class="isDark ? 'text-amber-accent-2' : 'text-amber-darken-4'">
+                      <v-icon size="16" start :color="isDark ? 'amber-accent-3' : 'amber-darken-3'">mdi-cash-minus</v-icon>
+                      Piutang Otomatis (Belum Lunas)
+                    </span>
+                    <v-chip size="x-small" color="amber-darken-3" variant="tonal" class="font-weight-bold">
+                      Receivable
+                    </v-chip>
+                  </div>
+
+                  <!-- Total Tagihan -->
+                  <div class="d-flex justify-space-between text-caption mb-1">
+                    <span>Total Tagihan:</span>
+                    <strong>{{ formatPrice(calculatedTotal) }}</strong>
+                  </div>
+
+                  <!-- Paid Amount (DP) -->
+                  <div class="d-flex justify-space-between align-center mb-1">
+                    <label class="text-caption font-weight-medium">Bayar Sekarang (DP)</label>
+                    <div class="d-flex ga-1">
+                      <v-btn
+                        variant="text"
+                        size="x-small"
+                        color="amber-darken-3"
+                        density="compact"
+                        @click="transactionData.paid_amount = 0"
+                      >
+                        Rp 0 (Tempo)
+                      </v-btn>
+                      <v-btn
+                        variant="tonal"
+                        size="x-small"
+                        color="teal"
+                        density="compact"
+                        @click="onPayInFullCreate"
+                      >
+                        <v-icon start size="12">mdi-check-all</v-icon>
+                        Bayar Lunas
+                      </v-btn>
+                    </div>
+                  </div>
+                  <v-text-field
+                    v-model.number="transactionData.paid_amount"
+                    type="number"
+                    placeholder="0"
+                    density="compact"
+                    variant="outlined"
+                    rounded="lg"
+                    prepend-inner-icon="mdi-currency-usd"
+                    min="0"
+                    :max="calculatedTotal"
+                    hide-details
+                    class="mb-2"
+                  />
+
+                  <!-- Sisa Piutang Calculation -->
+                  <div class="d-flex justify-space-between text-caption font-weight-bold pt-1" style="border-top: 1px dashed rgba(148, 163, 184, 0.3);">
+                    <span>Sisa Piutang:</span>
+                    <span class="text-red-darken-1">{{ formatPrice(remainingReceivable) }}</span>
+                  </div>
+
+                  <div class="text-caption mt-1" :style="{ fontSize: '0.72rem', color: isDark ? '#94a3b8' : '#64748b' }">
+                    <v-icon size="12" start>mdi-information-outline</v-icon>
+                    Sisa akan otomatis tercatat di modul <strong>Receivable</strong>.
+                  </div>
+                </div>
+              </v-expand-transition>
 
               <v-btn
                 block
@@ -223,6 +362,23 @@
               <template v-slot:[`item.total`]="{ item }">
                 {{ formatPrice(item.raw?.total ?? item.total) }}
               </template>
+              <template v-slot:[`item.payment_method`]="{ item, value }">
+                <v-chip
+                  size="small"
+                  :color="getPaymentChipColor(item.raw || item, value)"
+                  variant="tonal"
+                  class="font-weight-medium"
+                >
+                  <v-icon
+                    start
+                    size="15"
+                    :color="getPaymentIconColor(item.raw || item, value)"
+                  >
+                    {{ getPaymentIcon(item.raw || item, value) }}
+                  </v-icon>
+                  {{ getPaymentLabel(item.raw || item, value) }}
+                </v-chip>
+              </template>
             </v-data-table-virtual>
           </v-card>
         </v-col>
@@ -230,9 +386,26 @@
 
       <v-dialog v-model="DialogUpdate" max-width="600px" persistent>
         <v-card rounded="xl" :class="isDark ? 'dialog-card-dark' : 'dialog-card-light'">
-          <v-card-title :class="isDark ? 'dialog-header-dark' : 'dialog-header-light'">
-            <v-icon start>mdi-update</v-icon>
-            Update Transaction
+          <v-card-title :class="isDark ? 'dialog-header-dark' : 'dialog-header-light'" class="d-flex align-center justify-space-between">
+            <div class="d-flex align-center">
+              <v-icon
+                start
+                :color="transactionUpdate.payment_method === 'PARTIAL' ? (isDark ? 'amber-accent-2' : 'amber-lighten-4') : ''"
+              >
+                {{ transactionUpdate.payment_method === 'PARTIAL' ? 'mdi-cash-minus' : 'mdi-update' }}
+              </v-icon>
+              <span>Update Transaction</span>
+            </div>
+            <v-chip
+              v-if="transactionUpdate.payment_method === 'PARTIAL'"
+              size="x-small"
+              color="amber-accent-2"
+              variant="flat"
+              class="text-black font-weight-bold"
+            >
+              <v-icon start size="12" color="amber-darken-4">mdi-cash-minus</v-icon>
+              Belum Lunas
+            </v-chip>
           </v-card-title>
           <v-card-text class="pa-5">
              <v-autocomplete
@@ -296,6 +469,118 @@
                   />
                 </template>
               </v-autocomplete>
+
+              <!-- Payment Method Section (Update) -->
+              <div class="mt-4 mb-3">
+                <label class="text-caption font-weight-medium d-block mb-1" :style="{ color: isDark ? '#94a3b8' : '#64748b' }">
+                  Pembayaran
+                </label>
+                <v-btn-toggle
+                  v-model="transactionUpdate.payment_method"
+                  mandatory
+                  rounded="lg"
+                  variant="outlined"
+                  divided
+                  class="w-100"
+                  density="compact"
+                >
+                  <v-btn
+                    value="CASH"
+                    class="flex-grow-1"
+                    :color="transactionUpdate.payment_method === 'CASH' ? 'cyan-darken-1' : undefined"
+                    :variant="transactionUpdate.payment_method === 'CASH' ? 'flat' : 'outlined'"
+                  >
+                    <v-icon
+                      start
+                      size="16"
+                      :color="transactionUpdate.payment_method === 'CASH' ? 'white' : (isDark ? 'cyan-accent-3' : 'cyan-darken-2')"
+                    >
+                      mdi-cash-check
+                    </v-icon>
+                    Lunas
+                  </v-btn>
+                  <v-btn
+                    value="PARTIAL"
+                    class="flex-grow-1"
+                    :color="transactionUpdate.payment_method === 'PARTIAL' ? 'amber-darken-3' : undefined"
+                    :variant="transactionUpdate.payment_method === 'PARTIAL' ? 'flat' : 'outlined'"
+                  >
+                    <v-icon
+                      start
+                      size="16"
+                      :color="transactionUpdate.payment_method === 'PARTIAL' ? 'white' : (isDark ? 'amber-accent-3' : 'amber-darken-3')"
+                    >
+                      mdi-cash-minus
+                    </v-icon>
+                    Tempo / Cicil
+                  </v-btn>
+                </v-btn-toggle>
+              </div>
+
+              <v-expand-transition>
+                <div
+                  v-if="transactionUpdate.payment_method === 'PARTIAL'"
+                  class="pa-3 rounded-lg mb-3"
+                  :class="isDark ? 'partial-box--dark' : 'partial-box--light'"
+                >
+                  <div class="d-flex align-center justify-space-between mb-2">
+                    <span class="text-caption font-weight-bold" :class="isDark ? 'text-amber-accent-2' : 'text-amber-darken-4'">
+                      <v-icon size="16" start :color="isDark ? 'amber-accent-3' : 'amber-darken-3'">mdi-cash-minus</v-icon>
+                      Sisa Piutang (Belum Lunas)
+                    </span>
+                    <v-chip size="x-small" color="amber-darken-3" variant="tonal" class="font-weight-bold">
+                      Receivable
+                    </v-chip>
+                  </div>
+                  <div class="d-flex justify-space-between text-caption mb-1">
+                    <span>Total Tagihan:</span>
+                    <strong>{{ formatPrice(calculatedUpdateTotal) }}</strong>
+                  </div>
+
+                  <div class="d-flex justify-space-between align-center mb-1">
+                    <label class="text-caption font-weight-medium">Bayar Sekarang (DP)</label>
+                    <div class="d-flex ga-1">
+                      <v-btn
+                        variant="text"
+                        size="x-small"
+                        color="amber-darken-3"
+                        density="compact"
+                        @click="transactionUpdate.paid_amount = 0"
+                      >
+                        Rp 0 (Tempo)
+                      </v-btn>
+                      <v-btn
+                        variant="tonal"
+                        size="x-small"
+                        color="teal"
+                        density="compact"
+                        @click="onPayInFullUpdate"
+                      >
+                        <v-icon start size="12">mdi-check-all</v-icon>
+                        Bayar Lunas
+                      </v-btn>
+                    </div>
+                  </div>
+                  <v-text-field
+                    v-model.number="transactionUpdate.paid_amount"
+                    type="number"
+                    placeholder="0"
+                    density="compact"
+                    variant="outlined"
+                    rounded="lg"
+                    prepend-inner-icon="mdi-currency-usd"
+                    min="0"
+                    :max="calculatedUpdateTotal"
+                    hide-details
+                    class="mb-2"
+                  />
+
+                  <div class="d-flex justify-space-between text-caption font-weight-bold pt-1" style="border-top: 1px dashed rgba(148, 163, 184, 0.3);">
+                    <span>Sisa Piutang:</span>
+                    <span class="text-red-darken-1">{{ formatPrice(remainingUpdateReceivable) }}</span>
+                  </div>
+                </div>
+              </v-expand-transition>
           </v-card-text>
           <v-card-actions class="pa-4">
             <v-spacer />
@@ -394,19 +679,25 @@ const {
     loading,
     isSaveDisabled,
     isUpdateDisabled,
+    calculatedTotal,
+    remainingReceivable,
+    calculatedUpdateTotal,
+    remainingUpdateReceivable,
 
     // utility functions
     getColorByDescription,
+    getDateOptions,
+    isPartialPayment,
 
     resetTransactionData,
-    getDateOptions,
 
     // actions
     createTransaction,
     editTransaction,
     close,
     checkIsSend,
-    getTransactionByDate
+    getTransactionByDate,
+    fetchOustandingTransaction
 } = useTransaction();
 
 const isDark = computed(() => theme.global.current.value.dark);
@@ -445,11 +736,34 @@ onMounted(() => {
  // onLoadMasterItemByType('ITEM');
   onLoadMasterItemGasIsi();
   onGetTransactionByDate();
+  fetchOustandingTransaction();
 });
 
   /* -----------------------------------------------------*
    * CONSTANTS AND API's                                  *
    * ---------------------------------------------------- */
+  const onPayInFullUpdate = () => {
+    transactionUpdate.payment_method = 'CASH';
+    transactionUpdate.paid_amount = calculatedUpdateTotal.value;
+  };
+
+  const onPayInFullCreate = () => {
+    transactionData.payment_method = 'CASH';
+    transactionData.paid_amount = calculatedTotal.value;
+  };
+
+  watch(() => transactionData.payment_method, (newVal) => {
+    if (newVal === 'CASH') {
+      transactionData.paid_amount = calculatedTotal.value;
+    }
+  });
+
+  watch(() => transactionUpdate.payment_method, (newVal) => {
+    if (newVal === 'CASH') {
+      transactionUpdate.paid_amount = calculatedUpdateTotal.value;
+    }
+  });
+
   const onCreateTransaction = async () => {
     try {
       const isUpdate = editedIndex.value > -1;
@@ -457,6 +771,17 @@ onMounted(() => {
       const postData = JSON.parse(
         JSON.stringify(isUpdate ? transactionUpdate : transactionData)
       );
+
+      const calcTotal = (Number(postData.amount) || 0) * (Number(postData.quantity) || 0);
+      postData.total = calcTotal;
+
+      if (
+        postData.payment_method === 'CASH' ||
+        (postData.paid_amount !== null && postData.paid_amount !== undefined && Number(postData.paid_amount) >= calcTotal && calcTotal > 0)
+      ) {
+        postData.payment_method = 'CASH';
+        postData.paid_amount = calcTotal;
+      }
 
       await createTransaction(postData);
       await onGetTransactionByDate();
@@ -523,6 +848,39 @@ onMounted(() => {
     } catch (e) {
       validationError(e);
     }
+  };
+
+  /* -----------------------------------------------------*
+   * PAYMENT METHOD & STATUS HELPERS                      *
+   * ---------------------------------------------------- */
+  const getPaymentIcon = (item: any, value?: any): string => {
+    return isPartialPayment(item, value) ? 'mdi-cash-minus' : 'mdi-cash-check';
+  };
+
+  const getPaymentIconColor = (item: any, value?: any): string => {
+    if (isPartialPayment(item, value)) {
+      return isDark.value ? 'amber-accent-3' : 'amber-darken-4';
+    }
+    return isDark.value ? 'teal-accent-3' : 'teal-darken-2';
+  };
+
+  const getPaymentChipColor = (item: any, value?: any): string => {
+    return isPartialPayment(item, value) ? 'amber-darken-3' : 'teal';
+  };
+
+  const getPaymentLabel = (item: any, value?: any): string => {
+    const raw = item?.raw || item || {};
+    if (isPartialPayment(raw, value)) {
+      if (raw.paid_amount !== undefined && raw.paid_amount !== null && Number(raw.paid_amount) > 0) {
+        return 'Cicil (Belum Lunas)';
+      }
+      return 'Tempo / Cicil';
+    }
+    const pm = String(raw.payment_method || raw.paymentMethod || value || '').toUpperCase();
+    if (pm === 'CASH' || !pm || pm === 'PARTIAL' || pm === 'TUNAI') {
+      return 'Lunas';
+    }
+    return String(raw.payment_method || raw.paymentMethod || value);
   };
 
 </script>
@@ -692,5 +1050,20 @@ onMounted(() => {
 }
 .modern-layout-dark .search-field :deep(.v-icon) {
   color: #94a3b8 !important;
+}
+
+/* Partial Payment Box */
+.partial-box--light {
+  background-color: #fffbeb;
+  border: 1px dashed #d97706;
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+
+.partial-box--dark {
+  background-color: rgba(217, 119, 6, 0.08);
+  border: 1px dashed rgba(217, 119, 6, 0.4);
+  border-radius: 8px;
+  padding: 12px 16px;
 }
 </style>

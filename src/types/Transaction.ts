@@ -11,6 +11,8 @@ export interface TransactionState {
   hasSaved: boolean;
 }
 
+export type TransactionPaymentMethod = 'CASH' | 'PARTIAL' | 'TRANSFER' | 'QRIS' | 'DEBIT';
+
 export interface Transaction {
   id: number | null;
   quantity: number | null;
@@ -25,8 +27,8 @@ export interface Transaction {
   createdBy: string;
   createdDate: Date;
 
-  payment_method: 'CASH' | 'PARTIAL';
-  paid_amount: number;
+  payment_method?: TransactionPaymentMethod | string;
+  paid_amount?: number | null;
 }
 
 export interface DailySale {
@@ -50,6 +52,7 @@ export const headerTransaction: HeaderTransaction[] = [
   { title: "Qty", align: "center", key: "quantity", class: "text-subtitle-1" },
   { title: "Price", align: "start", key: "amount", class: "text-subtitle-1" },
   { title: "Total", align: "start", key: "total", class: "text-subtitle-1" },
+  { title: "Pembayaran", align: "center", key: "payment_method", class: "text-subtitle-1" },
   { title: "Created", align: "start", key: "created_at", class: "text-subtitle-1" },
   { title: "Actions", align: "center", key: "actions", class: "text-subtitle-1", sortable: false },
 ];
