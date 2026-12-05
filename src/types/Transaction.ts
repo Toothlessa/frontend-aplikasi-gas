@@ -18,6 +18,7 @@ export interface TransactionWarning {
 }
 
 export type TransactionPaymentMethod = 'CASH' | 'PARTIAL' | 'TRANSFER' | 'QRIS' | 'DEBIT';
+export type FulfillmentType = 'STANDARD' | 'KIRIM' | 'TITIP';
 
 export interface TransactionReceivablePayment {
   id?: number;
@@ -52,9 +53,14 @@ export interface Transaction {
   createdBy: string;
   createdDate: Date;
 
+  //payment_method?: TransactionPaymentMethod | string;
+  //payment_method_id?: number | null;
+  //paid_amount?: number | null;
+  //receivable?: TransactionReceivable | null;
   payment_method?: TransactionPaymentMethod | string;
   payment_method_id?: number | null;
   paid_amount?: number | null;
+  fulfillment_type?: FulfillmentType;
   receivable?: TransactionReceivable | null;
 }
 

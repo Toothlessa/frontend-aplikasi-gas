@@ -21,6 +21,7 @@ const Receivable = () => import("@/views/receivable/ReceivableView.vue");
 const Asset = () => import("@/views/assets/AssetView.vue");
 const AssetDetails = () => import("@/components/assets/AssetDetails.vue");
 const TitipTabung = () => import("@/views/titiptabung/TitipTabungView.vue");
+const Pengiriman = () => import("@/views/pengiriman/PengirimanView.vue");
 
 /* ----------------------------------------------------
  * Routes Configuration
@@ -103,6 +104,12 @@ const routes: Array<RouteRecordRaw> = [
     path: "/titip-tabung",
     name: "TitipTabung",
     component: TitipTabung,
+    meta: { auth: true },
+  },
+  {
+    path: "/pengiriman",
+    name: "Pengiriman",
+    component: Pengiriman,
     meta: { auth: true },
   },
 ];

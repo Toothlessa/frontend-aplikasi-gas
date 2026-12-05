@@ -8,7 +8,8 @@ import {
 import {
   headerOutstanding,
   headerTransaction,
-  Transaction
+  Transaction,
+  FulfillmentType
 } from "@/types/Transaction";
 import { computed, reactive, ref } from "vue";
 import { useTheme } from "vuetify/lib/framework.mjs";
@@ -65,6 +66,7 @@ export function useTransaction() {
     payment_method: 'CASH',
     payment_method_id: getDefaultPaymentMethodId(),
     paid_amount: null,
+    fulfillment_type: 'STANDARD',
   });
 
   const getDefaultItem = (currentItemId?: Transaction['item_id']): Partial<Transaction> => {
@@ -82,6 +84,7 @@ export function useTransaction() {
       payment_method: 'CASH',
       payment_method_id: getDefaultPaymentMethodId(),
       paid_amount: null,
+      fulfillment_type: 'STANDARD',
     };
   };
 
@@ -118,6 +121,7 @@ export function useTransaction() {
       payment_method: 'CASH',
       payment_method_id: getDefaultPaymentMethodId(),
       paid_amount: null,
+      fulfillment_type: 'STANDARD',
     });
 
     editedIndex.value = -1;
@@ -148,6 +152,21 @@ export function useTransaction() {
     return date.toISOString().split("T")[0];
   };
 
+  const fulfillmentOptions = [
+    { label: 'Ambil Langsung', value: 'STANDARD' as FulfillmentType, icon: 'mdi-store-check-outline', color: 'teal-darken-2' },
+    { label: 'Kirim (Rp 20.000)', value: 'KIRIM' as FulfillmentType, icon: 'mdi-truck-delivery-outline', color: 'indigo-darken-2' },
+    { label: 'Titip Tabung', value: 'TITIP' as FulfillmentType, icon: 'mdi-gas-cylinder', color: 'orange-darken-3' },
+  ];
+
+  const onFulfillmentTypeChange = (type: FulfillmentType) => {
+    transactionData.fulfillment_type = type;
+    if (type === 'KIRIM') {
+      transactionData.amount = 20000;
+    } else if (transactionData.amount === 20000) {
+      transactionData.amount = 19000;
+    }
+  };
+
   const isPartialPayment = (item: any, value?: any): boolean => {
     if (!item && !value) return false;
     const raw = item?.raw || item || {};
@@ -162,8 +181,8 @@ export function useTransaction() {
 
     // 1. Check Paid-in-Full indicators FIRST
     const hasZeroRemaining = (raw.remaining_amount !== undefined && raw.remaining_amount !== null && Number(raw.remaining_amount) <= 0) ||
-                             (raw.sisa !== undefined && raw.sisa !== null && Number(raw.sisa) <= 0) ||
-                             (raw.receivable && raw.receivable.remaining_amount !== undefined && Number(raw.receivable.remaining_amount) <= 0);
+      (raw.sisa !== undefined && raw.sisa !== null && Number(raw.sisa) <= 0) ||
+      (raw.receivable && raw.receivable.remaining_amount !== undefined && Number(raw.receivable.remaining_amount) <= 0);
 
     const isPaidCoversTotal = totalAmount > 0 && paidAmount !== null && paidAmount >= totalAmount;
 
@@ -180,8 +199,8 @@ export function useTransaction() {
     const isExplicitCash = ['CASH', 'TUNAI', 'TRANSFER', 'QRIS', 'DEBIT'].includes(pm);
     if (isExplicitCash) {
       const hasPositiveRemaining = (raw.remaining_amount !== undefined && Number(raw.remaining_amount) > 0) ||
-                                   (raw.sisa !== undefined && Number(raw.sisa) > 0) ||
-                                   (raw.receivable && Number(raw.receivable.remaining_amount) > 0 && String(raw.receivable.status).toUpperCase() !== 'PAID');
+        (raw.sisa !== undefined && Number(raw.sisa) > 0) ||
+        (raw.receivable && Number(raw.receivable.remaining_amount) > 0 && String(raw.receivable.status).toUpperCase() !== 'PAID');
       if (!hasPositiveRemaining) {
         return false; // Confirmed LUNAS!
       }
@@ -246,6 +265,7 @@ export function useTransaction() {
         item.payment_method_id ??
         getDefaultPaymentMethodId(),
       paid_amount: isPartial ? (item.paid_amount ?? 0) : (item.paid_amount ?? itemTotal),
+      fulfillment_type: item.fulfillment_type ?? 'STANDARD',
     });
 
     // Ensure customer_id is assigned as a number, as backend might return string
@@ -405,6 +425,9 @@ export function useTransaction() {
     checkIsSend,
     getTransactionByDate,
     fetchOustandingTransaction,
-    fetchLast30DaysSale
+    fetchLast30DaysSale,
+
+    fulfillmentOptions,
+    onFulfillmentTypeChange,
   };
 }

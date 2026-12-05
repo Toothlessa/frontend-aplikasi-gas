@@ -67,7 +67,9 @@ export interface DashboardPendingItem {
 }
 
 export interface DashboardPendingTitipKirim {
+  uid?: string;
   id: number;
+  transaction_id?: number | null;
   type?: 'TITIP' | 'KIRIM' | string;
   tanggal_titip?: string;
   status?: string;

@@ -57,6 +57,10 @@ export const TransactionService = {
                 transaction.paid_amount = transaction.total;
             }
 
+            if (!transaction.id && !transaction.fulfillment_type) {
+                transaction.fulfillment_type = 'STANDARD';
+            }
+
             const response = transaction.id
                 ? await TransactionApi.updateTransaction(transaction.id, transaction)
                 : await TransactionApi.createTransaction(transaction);

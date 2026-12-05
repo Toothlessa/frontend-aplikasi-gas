@@ -125,6 +125,17 @@
             {{ item.status || '-' }}
           </v-chip>
         </template>
+
+        <template #[`item.actions`]="{ item }">
+          <v-btn
+            size="x-small"
+            variant="tonal"
+            :color="getType(item) === 'KIRIM' ? 'indigo-darken-2' : 'orange-darken-3'"
+            @click="router.push(getType(item) === 'KIRIM' ? '/pengiriman' : '/titip-tabung')"
+          >
+            {{ getType(item) === 'KIRIM' ? 'Antar' : 'Ambil' }}
+          </v-btn>
+        </template>
       </v-data-table-virtual>
     </div>
 
@@ -143,9 +154,11 @@ import { SnackbarError } from '@/components/globalComponent';
 import { useDashboard } from '@/composables/useDashboard';
 import { useGlobal } from '@/composables/useGlobal';
 import type { DashboardPendingTitipKirim } from '@/types';
+import { useRouter } from 'vue-router';
 
 const theme = useTheme();
 const isDark = computed(() => theme.global.current.value.dark);
+const router = useRouter();
 
 const {
   validationError,
@@ -169,6 +182,7 @@ const headers = [
   { title: 'Diambil', key: 'jumlah_diambil', align: 'end' as const },
   { title: 'Sisa', key: 'sisa', align: 'end' as const },
   { title: 'Status', key: 'status', align: 'center' as const },
+  { title: 'Aksi', key: 'actions', align: 'center' as const, sortable: false },
 ];
 
 const items = computed(() => pendingTitipKirim.value);
@@ -180,9 +194,13 @@ const getType = (item: DashboardPendingTitipKirim): string =>
 
 const statusColor = (status?: string) => {
   switch (String(status || '').toUpperCase()) {
+    case 'PENDING':
+    case 'DITITIPKAN':
     case 'AKTIF':
     case 'ACTIVE':
       return 'orange-darken-3';
+    case 'SEBAGIAN':
+      return 'amber-darken-3';
     case 'SELESAI':
     case 'DONE':
     case 'COMPLETED':

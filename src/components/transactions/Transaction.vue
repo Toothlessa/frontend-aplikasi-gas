@@ -119,7 +119,8 @@
                   />
                 </template>
               </v-autocomplete>
-
+              
+              <!--
               <v-checkbox
                 label="Delivery Service"
                 v-model="isSend"
@@ -128,6 +129,35 @@
                 :disabled="!fieldDisabled"
                 class="mt-2"
               />
+              -->
+              <!-- Tipe Layanan Section -->
+              <div class="mt-2 mb-3">
+                <div class="text-caption font-weight-medium text-medium-emphasis mb-1">
+                  Tipe Layanan
+                </div>
+                <v-btn-toggle
+                  v-model="transactionData.fulfillment_type"
+                  mandatory
+                  divided
+                  density="compact"
+                  variant="outlined"
+                  class="w-100"
+                  :disabled="!fieldDisabled"
+                  @update:model-value="onFulfillmentTypeChange"
+                >
+                  <v-btn
+                    v-for="opt in fulfillmentOptions"
+                    :key="opt.value"
+                    :value="opt.value"
+                    :color="opt.color"
+                    size="small"
+                    class="flex-grow-1 text-none"
+                  >
+                    <v-icon start size="16">{{ opt.icon }}</v-icon>
+                    {{ opt.label }}
+                  </v-btn>
+                </v-btn-toggle>
+              </div>
 
               <!-- Payment Method Section -->
               <div class="mb-3">
@@ -750,9 +780,12 @@ const {
     createTransaction,
     editTransaction,
     close,
-    checkIsSend,
+    // checkIsSend,
     getTransactionByDate,
-    fetchOustandingTransaction
+    fetchOustandingTransaction,
+
+    fulfillmentOptions,
+    onFulfillmentTypeChange,
 } = useTransaction();
 
 const isDark = computed(() => theme.global.current.value.dark);

@@ -42,7 +42,8 @@ export function useNavigation() {
 
   const transactionPageChild = [
     ['mdi-file-document-outline', 'Transactions', '/transaction'],
-    ['mdi-receipt-clock-outline', 'Pending', '/titip-tabung'],
+    ['mdi-receipt-clock-outline', 'Titip Tabung', '/titip-tabung'],
+    ['mdi-truck-delivery-outline', 'Pengiriman', '/pengiriman'],
     ['mdi-invoice', 'Invoices', '/receivable'],
   ];
 
