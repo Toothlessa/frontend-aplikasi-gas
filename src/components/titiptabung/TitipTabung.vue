@@ -308,7 +308,7 @@
               </v-tooltip>
 
               <v-tooltip
-                v-if="isTitipTabungActionAllowed(item, 'batalkan')"
+                v-if="isAdmin && isTitipTabungActionAllowed(item, 'batalkan')"
                 text="Batalkan"
                 location="top"
               >
@@ -325,7 +325,7 @@
               </v-tooltip>
 
               <v-tooltip
-                v-if="isTitipTabungActionAllowed(item, 'hapus')"
+                v-if="isAdmin && isTitipTabungActionAllowed(item, 'hapus')"
                 text="Hapus"
                 location="top"
               >
@@ -745,7 +745,7 @@
                   </template>
                   <template #append>
                     <v-btn
-                      v-if="!p.is_void && detailItem.status !== 'dibatalkan'"
+                      v-if="isAdmin && !p.is_void && detailItem.status !== 'dibatalkan'"
                       size="small"
                       color="warning"
                       variant="tonal"
@@ -876,6 +876,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useTheme } from 'vuetify/lib/framework.mjs';
 import { SnackbarError, SnackbarSuccess } from '@/components/globalComponent';
 import { useGlobal } from '@/composables/useGlobal';
+import { useAuth } from '@/composables/useAuth';
 import { useTitipTabung } from '@/composables/useTitipTabung';
 import type { TitipTabung } from '@/types';
 import {
@@ -891,6 +892,7 @@ const theme = useTheme();
 const isDark = computed(() => theme.global.current.value.dark);
 
 const { formatPrice } = useGlobal();
+const { isAdmin } = useAuth();
 
 const {
   items,

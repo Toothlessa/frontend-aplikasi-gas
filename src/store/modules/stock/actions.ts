@@ -1,4 +1,5 @@
 import {
+    CREATE_ADJUSTMENT,
     CREATE_STOCK,
     LOAD_DETAIL_STOCK,
     LOAD_DISPLAY_STOCK,
@@ -15,7 +16,7 @@ import {
 import { ActionTree } from "vuex";
 import { RootState } from "@/store/types";
 import { StockService } from "@/services/StockService";
-import { CreateStockPayload, Stock, StockState, UpdateStockPayload } from "@/types";
+import { AdjustmentPayload, CreateStockPayload, Stock, StockState, UpdateStockPayload } from "@/types";
 
 const actions: ActionTree<StockState, RootState> = {
 
@@ -42,6 +43,20 @@ const actions: ActionTree<StockState, RootState> = {
             }, 2000);
         } catch (e) {
             console.error('Failed to input stock');
+            throw e;
+        }
+    },
+
+    async [CREATE_ADJUSTMENT]({ commit, dispatch }, payload: AdjustmentPayload) {
+        try {
+            await StockService.createAdjustment(payload);
+            dispatch(LOAD_STOCK);
+            commit(SET_HASSAVED, true);
+            setTimeout(() => {
+                commit(SET_HASSAVED, false);
+            }, 2000);
+        } catch (e) {
+            console.error('Failed to create stock adjustment');
             throw e;
         }
     },

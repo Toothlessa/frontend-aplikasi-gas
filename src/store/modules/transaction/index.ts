@@ -17,6 +17,7 @@ const state = (): TransactionState => ({
     loadingButtonCreate: false,
     loadingButtonUpdate: false,
     hasSaved: false,
+    lastWarnings: [],
 });
 
 const transaction: Module<TransactionState, RootState> = {

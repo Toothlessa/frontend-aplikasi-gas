@@ -14,6 +14,7 @@ export class errorHandler {
 
     const axiosError = error as {
       response?: {
+        status?: number;
         data?: {
           errors?: Record<string, string[]>;
           message?: string;
@@ -23,6 +24,11 @@ export class errorHandler {
     };
 
     const data = axiosError.response?.data;
+
+    // 0️⃣ akses ditolak karena role tidak cukup
+    if (axiosError.response?.status === 403) {
+      return ["Anda tidak memiliki izin untuk melakukan tindakan ini"];
+    }
 
     // 1️⃣ validation errors
     if (data?.errors) {

@@ -5,6 +5,7 @@
       icon="mdi-package-variant-closed"
       color="cyan"
       :search="search"
+      :showCreateButton="isAdmin"
       :showUploadButton="false"
       @update:search="search = $event"
       @create="
@@ -22,6 +23,7 @@
       :loading="loading"
       :loadingEditItem="loadingDetailKey"
       :loadingDeactivateItem="loadingDeactivateKey"
+      :showActions="isAdmin"
       @edit="editItem"
       @submit="onCreateItem"
       @deactivate="deactivateItem"
@@ -96,6 +98,7 @@ import { onMounted, ref } from 'vue';
 import { useMasterItem } from '@/composables/useMasterItem';
 import { useCategoryItem } from '@/composables/useCategoryItem';
 import { useGlobal } from '@/composables/useGlobal';
+import { useAuth } from '@/composables/useAuth';
 
   /* ======================================================*
    * COMPOSABLES                                           *
@@ -105,6 +108,8 @@ const{
   validationShowError,
   validationError,
 } = useGlobal();
+
+const { isAdmin } = useAuth();
 
 const {
   

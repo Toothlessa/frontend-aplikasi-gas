@@ -20,18 +20,6 @@ export const AuthService = {
         }
     },
 
-    async register(authUser: AuthUser): Promise<void> {
-        try {
-            const auth = await AuthApi.register(authUser);
-            return auth.data.data;
-        } catch (e) {
-            throw errorHandler.parseError(e,
-                Validations.getErrorMessageFromCodeUser,
-                FALLBACK_MESSAGE
-            )
-        }
-    },
-
     async logout(): Promise<void> {
         try {
             await AuthApi.logout();

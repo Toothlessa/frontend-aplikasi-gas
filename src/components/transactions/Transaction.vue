@@ -354,7 +354,13 @@
                 </v-chip>
               </template>
               <template v-slot:[`item.actions`]="{ item }">
-                <v-btn icon="mdi-pencil-outline" variant="text" :color="isDark ? 'cyan-accent-2' : 'blue-grey'" @click="editTransaction(item.raw || item)" />
+                <v-btn
+                  v-if="isAdmin"
+                  icon="mdi-pencil-outline"
+                  variant="text"
+                  :color="isDark ? 'cyan-accent-2' : 'blue-grey'"
+                  @click="editTransaction(item.raw || item)"
+                />
               </template>
               <template v-slot:[`item.amount`]="{ item }">
                 {{ formatPrice(item.raw?.amount ?? item.amount) }}
@@ -624,15 +630,36 @@
     <SnackbarError :messages="validationErrorMessages" v-model="validationShowError" :timeout="2000" />
     <SnackbarSuccess v-model="hasSaved" message="Action completed successfully!" :timeout="2000" />
 
+    <v-snackbar
+      v-model="warningShow"
+      color="warning"
+      location="top"
+      :timeout="6000"
+    >
+      <div class="d-flex align-start ga-2">
+        <v-icon color="white">mdi-alert-outline</v-icon>
+        <div>
+          <div class="font-weight-bold mb-1">Perhatian</div>
+          <div v-for="(warning, index) in transactionWarnings" :key="index">
+            {{ warning.message }}
+          </div>
+        </div>
+      </div>
+      <template v-slot:actions>
+        <v-btn variant="text" color="white" @click="warningShow = false">Tutup</v-btn>
+      </template>
+    </v-snackbar>
+
   </div>
 </template>
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { VNumberInput } from 'vuetify/lib/labs/components.mjs';
 import { useTransaction } from '@/composables/useTransaction';
 import { useCustomer } from '@/composables/useCustomer';
 import { useMasterItem } from '@/composables/useMasterItem';
 import { useGlobal } from '@/composables/useGlobal';
+import { useAuth } from '@/composables/useAuth';
 import { SnackbarError, SnackbarSuccess } from '@/components/globalComponent';
 
   /* -----------------------------------------------------*
@@ -660,6 +687,7 @@ const {
     isEditing,
     isSend,
     hasSaved,
+    transactionWarnings,
     loadingButtonSave,
     loadingButtonUpdate,
     fieldDisabled,
@@ -701,6 +729,16 @@ const {
 } = useTransaction();
 
 const isDark = computed(() => theme.global.current.value.dark);
+const { isAdmin } = useAuth();
+const warningShow = ref(false);
+
+watch(
+  transactionWarnings,
+  (warnings) => {
+    warningShow.value = Array.isArray(warnings) && warnings.length > 0;
+  },
+  { deep: true }
+);
 
 const {
   //computed

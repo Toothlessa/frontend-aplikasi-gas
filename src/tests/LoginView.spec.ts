@@ -6,7 +6,6 @@ import { reactive, ref } from 'vue';
 // Mocks
 const mockPush = vi.fn();
 const mockLogin = vi.fn();
-const mockSignUp = vi.fn();
 const mockValidationError = vi.fn();
 
 // Mock useRouter
@@ -23,9 +22,7 @@ vi.mock('@/composables/useAuth', () => ({
     loading: ref(false),
     loadingButtonCreate: ref(false),
     loginForm: reactive({ email: '', password: '' }),
-    signupForm: reactive({ username: '', email: '', password: '', confirmPassword: '' }),
     login: mockLogin,
-    signUp: mockSignUp,
   }),
 }));
 

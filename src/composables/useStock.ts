@@ -1,5 +1,6 @@
 import store from '@/store/store';
 import {
+    CREATE_ADJUSTMENT,
     CREATE_STOCK,
     LOAD_DETAIL_STOCK,
     LOAD_DISPLAY_STOCK,
@@ -8,6 +9,7 @@ import {
     UPDATE_STOCK
 } from '@/store/storeconstant';
 import {
+    AdjustmentPayload,
     Stock,
     StockDetail,
     stockDetailTableColumn,
@@ -39,6 +41,7 @@ export function useStock() {
         item_id: 0,
         stock: 0,
         id: 0,
+        reason: '',
     });
 
     const resetEditedStock = () => {
@@ -47,6 +50,7 @@ export function useStock() {
         editedStock.item_id = 0;
         editedStock.stock = 0;
         editedStock.id = 0;
+        editedStock.reason = '';
     };
 
     /* ======================================================*
@@ -78,6 +82,7 @@ export function useStock() {
         id,
         stock: payload
     });
+    const createAdjustment = (payload: AdjustmentPayload) => store.dispatch(`stock/${CREATE_ADJUSTMENT}`, payload);
 
     /* ======================================================*
      * EXPOSED API                                            *
@@ -111,6 +116,7 @@ export function useStock() {
         // Actions
         createStock,
         updateStock,
+        createAdjustment,
         loadDetailStock,
         resetStockDetail,
         resetEditedStock,

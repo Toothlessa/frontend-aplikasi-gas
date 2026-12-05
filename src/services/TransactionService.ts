@@ -1,12 +1,41 @@
 import { TransactionApi } from "@/api/TranasactionApi";
-import { DailySale, Transaction } from "@/types/Transaction";
+import { DailySale, Transaction, TransactionWarning } from "@/types/Transaction";
 import { errorHandler } from "@/utils/ErrorHandler";
 import Validations from "@/utils/Validation";
 
 const FALLBACK_MESSAGE = "unknown error, please contact your support";
 
+const normalizeWarnings = (warnings: unknown): TransactionWarning[] => {
+    if (!warnings) return [];
+
+    if (Array.isArray(warnings)) {
+        return warnings
+            .map((warning) => {
+                if (typeof warning === 'string') {
+                    return { code: warning, message: warning };
+                }
+                const raw = warning as { code?: unknown; message?: unknown };
+                const code = String(raw?.code ?? '');
+                const message = String(raw?.message ?? raw?.code ?? '');
+                return { code, message };
+            })
+            .filter((warning) => !!warning.message);
+    }
+
+    if (typeof warnings === 'object') {
+        return Object.entries(warnings as Record<string, unknown>)
+            .map(([code, message]) => ({
+                code,
+                message: typeof message === 'string' ? message : code,
+            }))
+            .filter((warning) => !!warning.message);
+    }
+
+    return [];
+};
+
 export const TransactionService = {
-    async createOrUpdateTransaction(transaction: Transaction): Promise<void> {
+    async createOrUpdateTransaction(transaction: Transaction): Promise<TransactionWarning[]> {
         try {
             transaction.stock = -(transaction.quantity || 1);
             transaction.total = (transaction.amount || 0) * (transaction.quantity || 1);
@@ -28,9 +57,11 @@ export const TransactionService = {
                 transaction.paid_amount = transaction.total;
             }
 
-            transaction.id
+            const response = transaction.id
                 ? await TransactionApi.updateTransaction(transaction.id, transaction)
                 : await TransactionApi.createTransaction(transaction);
+
+            return normalizeWarnings(response.data?.warnings);
         } catch (e) {
             throw errorHandler.parseError(e,
                 Validations.getErrorMessageCodeFromTransaction,

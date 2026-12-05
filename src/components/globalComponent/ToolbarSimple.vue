@@ -28,7 +28,7 @@
     />
 
     <!-- Action Buttons with Tooltips -->
-    <v-tooltip text="Add New" location="top">
+    <v-tooltip v-if="showCreateButton" text="Add New" location="top">
       <template #activator="{ props }">
         <v-btn
           v-bind="props"
@@ -61,13 +61,17 @@
 /* -----------------------------------------------------*
  * PROPS                                                *
  * ---------------------------------------------------- */
-defineProps<{
+withDefaults(defineProps<{
   search: string;
   title: string;
   icon: string;
   color?: string; // color prop is no longer used for background
+  showCreateButton?: boolean;
   showUploadButton?: boolean;
-}>();
+}>(), {
+  showCreateButton: true,
+  showUploadButton: false,
+});
 
 /* -----------------------------------------------------*
  * EMITS                                                *

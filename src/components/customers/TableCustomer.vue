@@ -36,7 +36,7 @@
 
     <!-- Actions -->
     <template #[`item.actions`]="{ item }">
-      <div class="action-buttons">
+      <div v-if="showActions" class="action-buttons">
         <v-tooltip text="Edit Customer" location="top">
           <template #activator="{ props }">
             <v-btn 
@@ -80,14 +80,17 @@
 import { computed } from 'vue';
 import type { Customer, HeaderCustomer } from '@/types/Customer';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   headers: HeaderCustomer[];
   items: Customer[];
   search: string;
   loading: boolean;
   loadingDetailCustomer: string | null;
   loadingDeactivateCustomer: string | null;
-}>();
+  showActions?: boolean;
+}>(), {
+  showActions: true,
+});
 
 defineEmits(['edit', 'deactivate']);
 

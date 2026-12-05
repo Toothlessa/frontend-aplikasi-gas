@@ -10,7 +10,6 @@
 <script lang="ts">
 import { computed, defineComponent, watch } from 'vue';
 import TheNavigation from '@/components/sidebar/TheNavigation.vue';
-import { AUTO_LOGIN_ACTION } from './store/storeconstant';
 import { useStore } from 'vuex';
 import { useRoute, useRouter } from 'vue-router';
 import { RootState } from './store/types';
@@ -37,9 +36,6 @@ export default defineComponent({
         }
       }
     );
-
-    // auto login
-    store.dispatch(`auth/${AUTO_LOGIN_ACTION}`);
 
     const showNavigation = computed(() => {
       return route.path !== '/login' && !route.meta?.hideTheNavigation;

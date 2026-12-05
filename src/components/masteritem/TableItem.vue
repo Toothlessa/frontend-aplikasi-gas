@@ -36,7 +36,7 @@
 
     <!-- Actions -->
     <template #[`item.actions`]="{ item }">
-      <div class="action-buttons">
+      <div v-if="showActions" class="action-buttons">
         <v-tooltip text="Edit Item" location="top">
           <template #activator="{ props }">
             <v-btn 
@@ -83,14 +83,17 @@ import type { MasterItem, Header } from '@/types/MasterItem';
 /* -----------------------------------------------------*
  * PROPS                                                *
  * ---------------------------------------------------- */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   headers: Header<MasterItem>[];
   items: MasterItem[];
   search: string;
   loading: boolean;
   loadingEditItem: string | null;
   loadingDeactivateItem: string | null;
-}>();
+  showActions?: boolean;
+}>(), {
+  showActions: true,
+});
 
 /* -----------------------------------------------------*
  * EMITS                                                *

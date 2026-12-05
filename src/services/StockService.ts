@@ -1,5 +1,5 @@
 import { StockApi } from "@/api/StockApi";
-import { Stock, StockDetail, StockDisplay, UpdateStockPayload } from "@/types";
+import { AdjustmentPayload, Stock, StockDetail, StockDisplay, UpdateStockPayload } from "@/types";
 import { errorHandler } from "@/utils/ErrorHandler";
 import Validations from "@/utils/Validation";
 
@@ -21,6 +21,20 @@ export const StockService = {
     async update(id: number, stock: Stock | UpdateStockPayload): Promise<void> {
         try {
             await StockApi.update(id, stock);
+        } catch (e) {
+            throw errorHandler.parseError(e,
+                Validations.getErrorMessageCodeFromStock,
+                FALLBACK_MESSAGE
+            );
+        }
+    },
+
+    async createAdjustment(payload: AdjustmentPayload): Promise<void> {
+        try {
+            await StockApi.createAdjustment(payload.itemId, {
+                quantity: payload.quantity,
+                reason: payload.reason,
+            });
         } catch (e) {
             throw errorHandler.parseError(e,
                 Validations.getErrorMessageCodeFromStock,

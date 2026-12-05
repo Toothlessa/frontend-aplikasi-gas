@@ -86,6 +86,15 @@
                     :loading="loadingItemId === (item.item_id || item.raw?.item_id)"
                     @click="onLoadDetailStock(item.item_id || item.raw?.item_id)"
                   />
+                  <v-btn
+                    v-if="isAdmin"
+                    icon="mdi-pencil"
+                    size="small"
+                    variant="text"
+                    :color="isDark ? 'cyan-accent-2' : 'blue-grey'"
+                    title="Koreksi stok"
+                    @click="openAdjustment(item.item_id || item.raw?.item_id)"
+                  />
                 </template>
               </v-data-table-virtual>
             </v-card-text>
@@ -116,6 +125,7 @@
               </template>
               <template v-slot:[`item.actions`]="{ item }">
                 <v-btn
+                  v-if="isAdmin"
                   icon="mdi-pencil"
                   size="small"
                   variant="text"
@@ -145,7 +155,7 @@
         <v-card class="stock-card rounded-xl" elevation="6" :class="isDark ? 'stock-card-dark' : 'stock-card-light'">
           <v-card-title :class="isDark ? 'card-header-dark' : 'card-header-light'">
             <v-icon start>mdi-update</v-icon>
-            <span class="text-h6 font-weight-bold">Update Stock</span>
+            <span class="text-h6 font-weight-bold">Koreksi Stok (Adjustment)</span>
           </v-card-title>
           <v-card-text class="pa-4">
             <v-autocomplete
@@ -157,16 +167,30 @@
               variant="outlined"
               rounded="lg"
               prepend-inner-icon="mdi-cube-outline"
+              disabled
               class="mb-3"
             />
             <v-text-field
               v-model.number="editedStock.stock"
-              label="Stock Quantity"
+              label="Jumlah Koreksi (+/-)"
               type="number"
               variant="outlined"
               rounded="lg"
               prepend-inner-icon="mdi-numeric"
+              hint="Gunakan angka negatif untuk mengurangi stok"
+              persistent-hint
               @keyup.enter="onUpdateStock"
+              class="mb-3"
+            />
+            <v-textarea
+              v-model="editedStock.reason"
+              label="Alasan koreksi"
+              variant="outlined"
+              rounded="lg"
+              rows="2"
+              maxlength="100"
+              counter="100"
+              prepend-inner-icon="mdi-note-text-outline"
               class="mb-3"
             />
           </v-card-text>
@@ -187,9 +211,10 @@
               @click="onUpdateStock"
               rounded="lg"
               :loading="loadingButtonUpdate"
+              :disabled="!isAdjustmentValid"
             >
               <v-icon start>mdi-content-save</v-icon>
-              Update Stock
+              Simpan Koreksi
             </v-btn>
           </v-card-actions>
         </v-card>
@@ -210,6 +235,7 @@ import { useMasterItem } from '@/composables/useMasterItem';
 import { useStock } from '@/composables/useStock';
 import { StockDetail } from '@/types';
 import { useGlobal } from '@/composables/useGlobal';
+import { useAuth } from '@/composables/useAuth';
 import { SnackbarError, SnackbarSuccess } from '@/components/globalComponent';
 
   /* ======================================================*
@@ -242,7 +268,7 @@ const {
   hasSaved,
 
   createStock,
-  updateStock,
+  createAdjustment,
   loadDetailStock,
   resetStockDetail,
   loadCurrentStock,
@@ -259,8 +285,15 @@ const {
    * ======================================================*/
 const theme = useTheme();
 const isDark = computed(() => theme.global.current.value.dark);
+const { isAdmin } = useAuth();
 
 const isSaveDisabled = computed(() => !(selectedItem.value && input.value));
+const isAdjustmentValid = computed(() =>
+  !!editedStock.item_id &&
+  Number(editedStock.stock) !== 0 &&
+  !!editedStock.reason.trim() &&
+  editedStock.reason.length <= 100
+);
 
   /* ======================================================*
    * HOOKS                                                 *
@@ -285,14 +318,18 @@ interface DataTableRowItem<T> {
   raw?: T;
 }
 
+const openAdjustment = (itemId: number) => {
+  editedStock.id = 0;
+  editedStock.item_id = Number(itemId);
+  editedStock.stock = 0;
+  editedStock.reason = '';
+  DialogUpdate.value = true;
+};
+
 const editStock = (item: StockDetail | DataTableRowItem<StockDetail>) => {
   const rawItem = 'raw' in item && item.raw ? item.raw : (item as StockDetail);
-  Object.assign(editedStock, rawItem);
-  editedStock.id = Number(rawItem.id);
-  editedStock.item_id = Number(rawItem.item_id);
-  editedStock.stock = Number(rawItem.stock);
+  openAdjustment(Number(rawItem.item_id));
   loadingActionUpdate.value = rawItem.id;
-  DialogUpdate.value = true;
 
   setTimeout(() => {
     loadingActionUpdate.value = null;
@@ -361,16 +398,20 @@ const onLoadDetailStock = async (item_id: number) => {
 
 const onUpdateStock = async () => {
   loadingButtonUpdate.value = true;
-  const postData = editedStock;
+  const itemId = Number(editedStock.item_id);
+  const wasDetailOpen = DialogDetails.value;
   try {
-    console.log('start updating the stock');
-    await updateStock(postData.id, {
-      item_id: Number(postData.item_id),
-      stock: Number(postData.stock),
+    await createAdjustment({
+      itemId,
+      quantity: Number(editedStock.stock),
+      reason: editedStock.reason.trim(),
     });
     DialogUpdate.value = false;
-    await onLoadDetailStock(postData.item_id);
     await loadCurrentStock();
+    if (wasDetailOpen) {
+      await loadDetailStock(itemId);
+    }
+    resetEditedStock();
   } catch (e) {
     validationError(e);
   } finally {

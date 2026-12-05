@@ -59,7 +59,7 @@
                     required
                     class="flex-grow-1"
                   />
-                  <v-tooltip text="Create Owner" location="top">
+                  <v-tooltip v-if="isAdmin" text="Create Owner" location="top">
                     <template #activator="{ props }">
                       <v-btn
                         v-bind="props"
@@ -258,6 +258,7 @@ import { headerOwner } from '@/types/Asset';
 import { useAsset } from '@/composables/useAsset';
 import { useMasterItem } from '@/composables/useMasterItem';
 import { useGlobal } from '@/composables/useGlobal';
+import { useAuth } from '@/composables/useAuth';
 import { SnackbarError, SnackbarSuccess } from '../globalComponent';
 import DialogOwner from './DialogOwner.vue';
 
@@ -277,6 +278,8 @@ const {
   validationShowError,
   validationError,
 } = useGlobal();
+
+const { isAdmin } = useAuth();
 
 const {
   dialogOwner,

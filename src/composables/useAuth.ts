@@ -1,5 +1,10 @@
-import { LOGIN_ACTION, LOGOUT_ACTION, SIGNUP_ACTION } from "@/store/storeconstant";
-import { InitialLoginForm, InitialSignupForm } from "@/types/Auth";
+import {
+  GET_USER_ROLE_GETTER,
+  IS_ADMIN_GETTER,
+  LOGIN_ACTION,
+  LOGOUT_ACTION
+} from "@/store/storeconstant";
+import { InitialLoginForm } from "@/types/Auth";
 import { computed, reactive, ref } from "vue";
 import { useStore } from "vuex";
 
@@ -14,23 +19,18 @@ export function useAuth() {
     email: '',
     password: '',
   });
-  const signupForm = reactive<InitialSignupForm>({
-    username: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-  });
 
   /* -----------------------------------------------------*
    * COMPUTED PROPERTIES                                  *
    * ---------------------------------------------------- */
   const loading = computed(() => store.state.auth.loading);
   const loadingButtonCreate = computed(() => store.state.auth.loadingButtonCreate);
+  const role = computed(() => store.getters[`auth/${GET_USER_ROLE_GETTER}`]);
+  const isAdmin = computed(() => store.getters[`auth/${IS_ADMIN_GETTER}`]);
 
   /* -----------------------------------------------------*
    * VUEX API's                                           *
    * ---------------------------------------------------- */
-  const signUp = () => store.dispatch(`auth/${SIGNUP_ACTION}`, signupForm);
   const login = () => store.dispatch(`auth/${LOGIN_ACTION}`, loginForm);
   const logout = () => store.dispatch(`auth/${LOGOUT_ACTION}`);
 
@@ -43,14 +43,14 @@ export function useAuth() {
     // computed
     loading,
     loadingButtonCreate,
+    role,
+    isAdmin,
 
     // forms
     loginForm,
-    signupForm,
 
     // methods
     login,
-    signUp,
     logout,
   };
 }

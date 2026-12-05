@@ -39,9 +39,9 @@ export function useNavigation() {
   ];
 
   const transactionPageChild = [
-    ['mdi-file-document-outline', 'Transaction', '/transaction'],
-    ['mdi-gas-cylinder', 'Pending Transaction', '/titip-tabung'],
-    ['mdi-cash-multiple', 'Receivable', '/receivable'],
+    ['mdi-file-document-outline', 'Transactions', '/transaction'],
+    ['mdi-receipt-clock-outline', 'Pending', '/titip-tabung'],
+    ['mdi-invoice', 'Invoices', '/receivable'],
   ];
 
   const masterPageChild = [

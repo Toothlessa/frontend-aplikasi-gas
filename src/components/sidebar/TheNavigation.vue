@@ -64,7 +64,7 @@
           <template #activator="{ props }">
             <v-list-item
               v-bind="props"
-              title="Transaction"
+              title="Sales"
               prepend-icon="mdi-file-cabinet"
               class="nav-item"
               rounded="xl"
@@ -92,7 +92,7 @@
             <v-list-item
               v-bind="props"
               title="Master"
-              prepend-icon="mdi-database-outline"
+              prepend-icon="mdi-application-parentheses"
               class="nav-item"
               rounded="xl"
             />

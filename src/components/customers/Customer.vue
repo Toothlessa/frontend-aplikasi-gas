@@ -5,7 +5,7 @@
       icon="mdi-account-group-outline"
       color="blue"
       :search="search"
-      :show-upload-button="true"
+      :show-upload-button="isAdmin"
       @update:search="search = $event"
       @upload-customer="DialogOpenUploadCustomer = true"
       @create="DialogCreateCustomer"
@@ -19,6 +19,7 @@
       :loading="loading"
       :loadingDetailCustomer="loadingDetailKey"
       :loadingDeactivateCustomer="loadingDeactivateKey"
+      :showActions="isAdmin"
       @edit="editItem"
       @deactivate="deactiveCustomer"
     />
@@ -74,6 +75,7 @@ import DialogDeactivate from './DialogDeactivate.vue';
 import DialogUploadCustomer from './DialogUploadCustomer.vue';
 import { useCustomer } from '@/composables/useCustomer';
 import { useGlobal } from '@/composables/useGlobal';
+import { useAuth } from '@/composables/useAuth';
 
   /* -----------------------------------------------------*
    * COMPOSABLES                                          *
@@ -84,6 +86,8 @@ const {
   validationShowError,
   validationErrorMessages,
 } = useGlobal();
+
+const { isAdmin } = useAuth();
 
 const {
   DialogOpenCreate,

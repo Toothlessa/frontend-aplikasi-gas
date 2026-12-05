@@ -288,6 +288,10 @@ export function useTransaction() {
     () => store.getters["transaction/hasSaved"]
   );
 
+  const transactionWarnings = computed(
+    () => store.state.transaction.lastWarnings
+  );
+
   const isSaveDisabled = computed(
     () => !(transactionData.customer_id && transactionData.quantity && transactionData.item_id)
   );
@@ -340,6 +344,7 @@ export function useTransaction() {
     isEditing,
     isSend,
     hasSaved,
+    transactionWarnings,
     loadingButtonSave,
     loadingButtonUpdate,
     fieldDisabled,

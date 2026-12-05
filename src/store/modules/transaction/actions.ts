@@ -7,7 +7,7 @@ import {
     SET_DATA_LAST_30_DAYS_TRANSACTION, 
     SET_DATA_OUTSTANDING_TRANSACTION, 
     SET_DATA_TRANSACTION, 
-    SET_HASSAVED, SET_LOADING, 
+    SET_HASSAVED, SET_LAST_WARNINGS, SET_LOADING, 
     SET_LOADING_BUTTON_CREATE, 
     SET_LOADING_BUTTON_UPDATE, 
     SET_LOADING_ONE 
@@ -24,7 +24,8 @@ const actions: ActionTree<TransactionState, RootState> = {
             : commit(SET_LOADING_BUTTON_CREATE, true);
 
         try {
-            await TransactionService.createOrUpdateTransaction(transaction);
+            const warnings = await TransactionService.createOrUpdateTransaction(transaction);
+            commit(SET_LAST_WARNINGS, warnings);
             dispatch(LOAD_OUTSTANDING_TRANSACTION);
             commit(SET_HASSAVED, true);
             setTimeout(() => {

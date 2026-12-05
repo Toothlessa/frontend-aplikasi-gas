@@ -155,167 +155,7 @@
               </v-window-item>
 
 
-              <!-- ================= REGISTER ================= -->
-              <v-window-item :value="2">
-
-                <v-card-text class="auth-content">
-
-                  <div class="heading">
-                    <h2>Create account</h2>
-
-                    <p>
-                      Get started with your new account
-                    </p>
-                  </div>
-
-
-                  <!-- ERROR -->
-                  <v-alert
-                    v-if="validationShowError"
-                    type="error"
-                    variant="tonal"
-                    density="comfortable"
-                    rounded="lg"
-                    closable
-                    class="error-alert"
-                    @click:close="validationShowError = false"
-                  >
-                    <div
-                      v-if="validationErrorMessages.length > 1"
-                    >
-                      <ul class="pl-4">
-                        <li
-                          v-for="(msg, i) in validationErrorMessages"
-                          :key="i"
-                        >
-                          {{ msg }}
-                        </li>
-                      </ul>
-                    </div>
-
-                    <div v-else>
-                      {{ validationErrorMessages[0] }}
-                    </div>
-                  </v-alert>
-
-
-                  <v-form @submit.prevent="onSignUp">
-
-                    <!-- USERNAME -->
-                    <div class="field">
-                      <label>Username</label>
-
-                      <v-text-field
-                        v-model="signupForm.username"
-                        variant="outlined"
-                        density="comfortable"
-                        placeholder="spacewalker"
-                        prepend-inner-icon="mdi-account-outline"
-                        hide-details="auto"
-                        class="modern-input"
-                      />
-                    </div>
-
-
-                    <!-- EMAIL -->
-                    <div class="field">
-                      <label>Email address</label>
-
-                      <v-text-field
-                        v-model="signupForm.email"
-                        variant="outlined"
-                        density="comfortable"
-                        placeholder="name@example.com"
-                        prepend-inner-icon="mdi-email-outline"
-                        hide-details="auto"
-                        class="modern-input"
-                      />
-                    </div>
-
-
-                    <!-- PASSWORD -->
-                    <div class="field">
-                      <label>Password</label>
-
-                      <password-input
-                        v-model="signupForm.password"
-                        placeholder="Create a password"
-                        class="modern-input"
-                      />
-                    </div>
-
-
-                    <!-- CONFIRM PASSWORD -->
-                    <div class="field">
-                      <label>Confirm password</label>
-
-                      <password-input
-                        v-model="signupForm.confirmPassword"
-                        placeholder="Confirm your password"
-                        class="modern-input"
-                      />
-                    </div>
-
-
-                    <v-btn
-                      block
-                      size="large"
-                      type="submit"
-                      :loading="loading"
-                      class="submit-button"
-                    >
-                      <span>Create account</span>
-
-                      <v-icon
-                        icon="mdi-arrow-right"
-                        size="20"
-                      />
-                    </v-btn>
-
-                  </v-form>
-
-                </v-card-text>
-
-              </v-window-item>
-
             </v-window>
-
-
-            <!-- SWITCH LOGIN / REGISTER -->
-            <div class="switch-area">
-
-              <template v-if="step === 1">
-
-                <span>
-                  Don't have an account?
-                </span>
-
-                <button
-                  type="button"
-                  @click="switchView(2)"
-                >
-                  Create account
-                </button>
-
-              </template>
-
-
-              <template v-else>
-
-                <span>
-                  Already have an account?
-                </span>
-
-                <button
-                  type="button"
-                  @click="switchView(1)"
-                >
-                  Sign in
-                </button>
-
-              </template>
-
-            </div>
 
           </v-card>
 
@@ -356,32 +196,13 @@ const {
   step,
   loading,
   loginForm,
-  signupForm,
   login,
-  signUp,
 } = useAuth();
-
-
-const switchView = (newStep: number) => {
-  validationShowError.value = false;
-  validationErrorMessages.value = [];
-  step.value = newStep;
-};
 
 
 const onLogin = async () => {
   try {
     await login();
-    router.push("/");
-  } catch (e) {
-    validationError(e);
-  }
-};
-
-
-const onSignUp = async () => {
-  try {
-    await signUp();
     router.push("/");
   } catch (e) {
     validationError(e);

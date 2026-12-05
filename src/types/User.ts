@@ -8,9 +8,19 @@ export interface UserState {
   hasSaved: boolean;
 }
 
+export type UserRole = 'admin' | 'operator';
+
 export interface User {
   id: number,
   username: string,
   email: string,
+  role?: UserRole,
+}
+
+export interface CreateUserPayload {
+  name: string,
+  email: string,
+  password: string,
+  role: UserRole,
 }
 

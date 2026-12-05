@@ -7,21 +7,13 @@ import {
     LOGOUT_ACTION, 
     SET_AUTO_LOGOUT_MUTATION, 
     SET_LOADING,
-    SET_USER_TOKEN_DATA_MUTATION, 
-    SIGNUP_ACTION 
+    SET_USER_TOKEN_DATA_MUTATION
     } from "@/store/storeconstant";
 import { RootState } from "@/store/types";
 import { AuthState } from "@/types/Auth";
 import { ActionTree } from "vuex";
 
 const actions: ActionTree<AuthState, RootState> = {
-
-    async [SIGNUP_ACTION](context, payload){
-        return context.dispatch(AUTH_ACTION, {
-            ...payload,
-            service: AuthService.register(payload)
-        });
-    },
 
     async [LOGIN_ACTION](context, payload,) {
         return context.dispatch(AUTH_ACTION, {
@@ -46,6 +38,7 @@ const actions: ActionTree<AuthState, RootState> = {
 
         context.commit(SET_USER_TOKEN_DATA_MUTATION, {
             ...parsed,
+            role: parsed.role ?? 'operator',
             expirationDate
         });
     },
@@ -81,9 +74,14 @@ const actions: ActionTree<AuthState, RootState> = {
         try {
             const response = await service;
 
-            // Hitung expiry timestamp
-            const expiresInMs = response.expiresIn * 24 * 60 * 60 * 1000; // 10 hari
-            const expirationDate = new Date().getTime() + expiresInMs;
+            // Prioritaskan token_expires_at (ISO-8601), fallback ke expiresIn (hari)
+            const tokenExpiry = response.token_expires_at
+                ? new Date(response.token_expires_at).getTime()
+                : NaN;
+            const expiresInMs = Number(response.expiresIn) * 24 * 60 * 60 * 1000;
+            const expirationDate = Number.isFinite(tokenExpiry)
+                ? tokenExpiry
+                : new Date().getTime() + (Number.isFinite(expiresInMs) ? expiresInMs : 0);
 
             // Simpan ke localStorage
             localStorage.setItem('userData', JSON.stringify(response));

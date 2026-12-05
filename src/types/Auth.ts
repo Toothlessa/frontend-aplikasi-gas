@@ -8,13 +8,17 @@ export interface AuthState {
     loadingButtonCreate: boolean;
 }
 
+export type AuthRole = 'admin' | 'operator';
+
 export interface AuthUser {
     userId: number,
     username: string,
     email: string,
     token: string,
-    expiresIn: 'sdsds',
-    autoLogout: false,
+    token_expires_at: string,
+    expiresIn: number,
+    role: AuthRole,
+    autoLogout: boolean,
 }
 
 export interface InitialLoginForm {

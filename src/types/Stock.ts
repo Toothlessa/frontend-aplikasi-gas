@@ -21,6 +21,12 @@ export interface UpdateStockPayload {
     stock: number;
 }
 
+export interface AdjustmentPayload {
+    itemId: number;
+    quantity: number;
+    reason: string;
+}
+
 export interface StockField {
     model: keyof Stock;
     label: string;

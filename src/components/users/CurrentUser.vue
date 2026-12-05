@@ -19,6 +19,14 @@
           </v-toolbar-title>
           <v-spacer></v-spacer>
           <v-btn
+            v-if="isAdmin"
+            icon="mdi-account-plus-outline"
+            color="white"
+            title="Tambah User Baru"
+            @click="createDialog = true"
+          >
+          </v-btn>
+          <v-btn
             icon
             @click="isEditing = !isEditing"
           >
@@ -71,6 +79,59 @@
           Your profile has been updated
         </v-snackbar>
       </v-card>
+
+      <v-dialog v-model="createDialog" max-width="480px" persistent>
+        <v-card rounded="xl">
+          <v-card-title class="text-white" style="background: linear-gradient(to right, #2196F3, #64B5F6);">
+            <v-icon start>mdi-account-plus-outline</v-icon>
+            Tambah User Baru
+          </v-card-title>
+          <v-card-text class="pa-6">
+            <v-text-field
+              v-model="createUserForm.name"
+              label="Nama"
+              variant="outlined"
+              class="mb-3"
+            />
+            <v-text-field
+              v-model="createUserForm.email"
+              label="Email"
+              type="email"
+              variant="outlined"
+              class="mb-3"
+            />
+            <v-text-field
+              v-model="createUserForm.password"
+              label="Password"
+              type="password"
+              variant="outlined"
+              class="mb-3"
+            />
+            <v-select
+              v-model="createUserForm.role"
+              :items="roleOptions"
+              item-title="title"
+              item-value="value"
+              label="Role"
+              variant="outlined"
+            />
+          </v-card-text>
+          <v-card-actions class="justify-end pa-4">
+            <v-btn variant="text" rounded="lg" @click="closeCreateDialog">Batal</v-btn>
+            <v-btn
+              color="blue-darken-1"
+              variant="elevated"
+              class="text-white"
+              rounded="lg"
+              :loading="loadingButtonCreate"
+              :disabled="!isCreateUserValid"
+              @click="onCreateUser"
+            >
+              Simpan
+            </v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
     </v-container>
 
     <!-- Error & Success Snackbars -->
@@ -80,9 +141,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useTheme } from 'vuetify';
 import { useUser } from '@/composables/useUser';
+import { useAuth } from '@/composables/useAuth';
 import { useGlobal } from '@/composables/useGlobal';
 import { SnackbarError, SnackbarSuccess } from '@/components/globalComponent';
 
@@ -95,9 +157,11 @@ const{
 const {
   // State
   hasSaved,
+  loadingButtonCreate,
   loadingButtonUpdate,
   isEditing,
   userData,
+  createUserForm,
 
   // Computed
   user,
@@ -105,7 +169,21 @@ const {
   // Actions
   loadUser,
   updateUser,
+  createUser,
+  resetCreateUserForm,
 } = useUser();
+
+const { isAdmin } = useAuth();
+
+const createDialog = ref(false);
+const roleOptions = [
+  { title: 'Operator', value: 'operator' },
+  { title: 'Admin', value: 'admin' },
+];
+
+const isCreateUserValid = computed(() => !!(
+  createUserForm.name && createUserForm.email && createUserForm.password && createUserForm.role
+));
 
   /* -----------------------------------------------------*
    * THEME                                                *
@@ -132,6 +210,20 @@ onMounted(() => {
     try {
       await updateUser();
       isEditing.value = false;
+    } catch (e) {
+      validationError(e);
+    }
+  };
+
+  const closeCreateDialog = () => {
+    createDialog.value = false;
+    resetCreateUserForm();
+  };
+
+  const onCreateUser = async () => {
+    try {
+      await createUser();
+      closeCreateDialog();
     } catch (e) {
       validationError(e);
     }

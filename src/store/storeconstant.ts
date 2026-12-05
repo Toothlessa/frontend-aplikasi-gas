@@ -14,7 +14,6 @@ export const SET_HASSAVED = '[mutations] set has saved data'
  * AUTHENTICATION                                      *
  * ----------------------------------------------------*/
 /* actions */
-export const SIGNUP_ACTION = '[actions] signup user'
 export const LOGIN_ACTION = '[actions] login user'
 export const AUTH_ACTION = '[actions] do login user auth'
 export const AUTO_LOGIN_ACTION = '[actions] auto login'
@@ -22,6 +21,8 @@ export const LOGOUT_ACTION = '[actions] do logout actions'
 export const AUTO_LOGOUT_ACTION = '[actions] auto logout'
 /* getters */
 export const GET_USER_TOKEN_GETTER = '[getters] get user data token'
+export const GET_USER_ROLE_GETTER = '[getters] get user role'
+export const IS_ADMIN_GETTER = '[getters] check user is admin'
 export const IS_USER_AUTHENTICATE_GETTER = '[getters] check user have token'
 /* mutations */
 export const SET_USER_TOKEN_DATA_MUTATION = '[mutations] set user data token'
@@ -90,6 +91,7 @@ export const LOAD_STOCK = '[actions] load data stock'
 export const LOAD_DETAIL_STOCK = '[actions] load data detail stock'
 export const LOAD_DISPLAY_STOCK = '[actions] load data for display stock in dashboard'
 export const UPDATE_STOCK = '[actions] update data stock'
+export const CREATE_ADJUSTMENT = '[actions] create stock adjustment'
 /* mutations */
 export const SET_LOADING_DETAIL_STOCK = '[mutations] set loading for detail stock'
 export const SET_DATA_STOCK = '[mutations] set all data stock'
@@ -102,6 +104,7 @@ export const RESET_DETAIL_STOCK = '[mutations] reset detail stock'
  * ----------------------------------------------------*/
 /* actions */
 export const CREATE_TRANSACTION = '[actions] create data transaction'
+export const SET_LAST_WARNINGS = '[mutations] set last transaction warnings'
 export const LOAD_TRANSACTION_BY_DATE = '[actions] load data transaction with parameter date'
 export const LOAD_OUTSTANDING_TRANSACTION = '[actions] load outstanding transaction data'
 export const LOAD_LAST_30_DAYS_TRANSACTION = '[actions] load 30 days transaction data'
@@ -150,5 +153,6 @@ export const SET_LOADING_RECEIVABLE_PAYMENT = '[mutations] set loading receivabl
 /* actions */
 export const LOAD_CURRENT_USER = '[actions] load current user'
 export const UPDATE_CURRENT_USER = '[actions] update current user'
+export const CREATE_USER = '[actions] create new user'
 /* mutations */
 export const SET_DATA_CURRENT_USER = '[mutations] set data current'

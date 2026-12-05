@@ -9,6 +9,12 @@ export interface TransactionState {
   loadingButtonCreate: boolean;
   loadingButtonUpdate: boolean
   hasSaved: boolean;
+  lastWarnings: TransactionWarning[];
+}
+
+export interface TransactionWarning {
+  code: string;
+  message: string;
 }
 
 export type TransactionPaymentMethod = 'CASH' | 'PARTIAL' | 'TRANSFER' | 'QRIS' | 'DEBIT';

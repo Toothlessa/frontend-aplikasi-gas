@@ -1,9 +1,9 @@
 import axios, { InternalAxiosRequestConfig } from "axios";
 import store from '../store/store';
-import { GET_USER_TOKEN_GETTER } from "@/store/storeconstant";
+import { GET_USER_TOKEN_GETTER, SET_USER_TOKEN_DATA_MUTATION } from "@/store/storeconstant";
 
 const AxiosInstance = axios.create({
-  baseURL: 'http://127.0.0.1:8000/api/',
+  baseURL: process.env.VUE_APP_API_BASE_URL || 'http://127.0.0.1:8000/api/',
   headers: {
     'Accept': 'application/json',
   }
@@ -25,17 +25,25 @@ AxiosInstance.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config;
 });
 
-// ✅ Response interceptor — logout on token mismatch
+// ✅ Response interceptor — logout hanya pada 401, 403 tidak logout
 AxiosInstance.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error.response && (error.response.status === 401 || error.response.status === 403)) {
-      console.warn("Token invalid or expired. Logging out...");
+    const status = error.response?.status;
+    const requestUrl = String(error.config?.url ?? '');
+    const isLoginRequest = requestUrl.includes('users/login');
 
+    if (status === 401 && !isLoginRequest) {
       localStorage.removeItem('userData');
+      localStorage.removeItem('expirationDate');
+      store.commit(`auth/${SET_USER_TOKEN_DATA_MUTATION}`, null);
+
+      if (window.location.pathname !== '/login') {
+        window.location.assign('/login');
+      }
     }
 
-    // Always reject so components can also catch the error
+    // 403: role tidak cukup. Jangan hapus sesi / redirect. Teruskan error ke UI.
     return Promise.reject(error);
   }
 );
