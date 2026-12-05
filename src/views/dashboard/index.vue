@@ -76,7 +76,7 @@
             <v-skeleton-loader type="heading, text" />
           </template>
           <template v-else>
-            <TableOutstandingTrx />
+            <TableOutstandingPayments />
           </template>
         </v-card>
       </v-col>
@@ -86,7 +86,7 @@
             <v-skeleton-loader type="heading, text" />
           </template>
           <template v-else>
-            <TableDebt />
+            <TablePendingTitipKirim />
           </template>
         </v-card>
       </v-col>
@@ -102,8 +102,8 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue';
 import SalesData from "@/components/chart/SalesData.vue";
-import TableDebt from "@/components/chart/TableDebt.vue";
-import TableOutstandingTrx from "@/components/chart/TableOutstandingTrx.vue";
+import TableOutstandingPayments from "@/components/dashboard/TableOutstandingPayments.vue";
+import TablePendingTitipKirim from "@/components/dashboard/TablePendingTitipKirim.vue";
 import TopBuyer from "@/components/chart/TopBuyer.vue";
 import { useStock } from '@/composables/useStock';
 import { useDashboard } from '@/composables/useDashboard';

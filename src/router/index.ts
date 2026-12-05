@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory, RouteRecordRaw } from "vue-router";
 import store from "@/store/store";
-import { IS_USER_AUTHENTICATE_GETTER } from "@/store/storeconstant";
+import { IS_ADMIN_GETTER, IS_USER_AUTHENTICATE_GETTER } from "@/store/storeconstant";
 import { UserApi } from "@/api/UserApi";
 import type { NavigationGuardNext, RouteLocationNormalized } from "vue-router";
 import axios from 'axios';
@@ -11,6 +11,7 @@ import axios from 'axios';
 const Login = () => import("@/views/auth/LoginView.vue");
 const Dashboard = () => import("@/views/dashboard/index.vue");
 const User = () => import("@/views/users/UserView.vue");
+const PaymentMethods = () => import("@/views/paymentmethods/PaymentMethodView.vue");
 const MasterItem = () => import("@/views/masteritem/MasterItemView.vue");
 const Customer = () => import("@/views/customers/CustomerView.vue");
 const Transaction = () => import("@/views/transaction/TransactionView.vue");
@@ -42,6 +43,12 @@ const routes: Array<RouteRecordRaw> = [
     name: "Users",
     component: User,
     meta: { auth: true },
+  },
+  {
+    path: "/payment-methods",
+    name: "PaymentMethods",
+    component: PaymentMethods,
+    meta: { auth: true, requiresAdmin: true },
   },
   {
     path: "/masteritem",
@@ -136,7 +143,15 @@ router.beforeEach(
       }
     }
 
-    // 3. Cegah user yang sudah login masuk ke halaman login
+    // 3. Halaman khusus admin
+    if (to.meta.requiresAdmin) {
+      const isAdmin = store.getters[`auth/${IS_ADMIN_GETTER}`];
+      if (!isAdmin) {
+        return next("/");
+      }
+    }
+
+    // 4. Cegah user yang sudah login masuk ke halaman login
     if (to.path === "/login" && isAuthenticated) {
       try {
         await UserApi.fetchCurrentUser();

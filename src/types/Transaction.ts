@@ -19,6 +19,25 @@ export interface TransactionWarning {
 
 export type TransactionPaymentMethod = 'CASH' | 'PARTIAL' | 'TRANSFER' | 'QRIS' | 'DEBIT';
 
+export interface TransactionReceivablePayment {
+  id?: number;
+  amount?: number;
+  payment_method?: string;
+  payment_method_id?: number | null;
+  payment_date?: string;
+}
+
+export interface TransactionReceivable {
+  id?: number | null;
+  invoice_number?: string;
+  total_amount?: number;
+  paid_amount?: number;
+  remaining_amount?: number;
+  status?: string;
+  receivable_payment?: TransactionReceivablePayment[];
+  receivable_payments?: TransactionReceivablePayment[];
+}
+
 export interface Transaction {
   id: number | null;
   quantity: number | null;
@@ -34,7 +53,9 @@ export interface Transaction {
   createdDate: Date;
 
   payment_method?: TransactionPaymentMethod | string;
+  payment_method_id?: number | null;
   paid_amount?: number | null;
+  receivable?: TransactionReceivable | null;
 }
 
 export interface DailySale {

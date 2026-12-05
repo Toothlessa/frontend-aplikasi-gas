@@ -8,3 +8,5 @@ export * from './Debt';
 export * from './User';
 export * from './Receivable';
 export * from './TitipTabung';
+export * from './PaymentMethod';
+export * from './Dashboard';

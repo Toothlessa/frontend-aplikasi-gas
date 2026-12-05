@@ -578,8 +578,10 @@
 
             <!-- Payment Method -->
             <v-select
-              v-model="paymentForm.payment_method"
+              v-model="paymentForm.payment_method_id"
               :items="paymentMethodOptions"
+              item-title="title"
+              item-value="value"
               label="Metode Pembayaran"
               variant="filled"
               rounded="lg"
@@ -625,11 +627,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, watch } from 'vue';
 import { useTheme } from 'vuetify';
 import { useGlobal } from '@/composables/useGlobal';
 import { useReceivable } from '@/composables/useReceivable';
 import { useCustomer } from '@/composables/useCustomer';
+import { usePaymentMethod } from '@/composables/usePaymentMethod';
 import { SnackbarError, SnackbarSuccess } from '@/components/globalComponent';
 
 /* ------------------------------------------------------*
@@ -677,6 +680,7 @@ const {
 } = useReceivable();
 
 const { customers, loadCustomers } = useCustomer();
+const { activePaymentMethods, loadActivePaymentMethods } = usePaymentMethod();
 
 /* ------------------------------------------------------*
  * SELECT & FILTER OPTIONS                               *
@@ -689,12 +693,37 @@ const statusFilterOptions = [
   { text: 'Lunas (Paid)', value: 'PAID' },
 ];
 
-const paymentMethodOptions = [
-  { title: 'Tunai (Cash)', value: 'CASH' },
-  { title: 'Transfer Bank', value: 'TRANSFER' },
-  { title: 'QRIS', value: 'QRIS' },
-  { title: 'Kartu Debit', value: 'DEBIT' },
-];
+const paymentMethodOptions = computed(() =>
+  activePaymentMethods.value.map((method) => ({
+    title: `${method.name} (${method.code})`,
+    value: method.id,
+  }))
+);
+
+watch(
+  () => paymentForm.payment_method_id,
+  (paymentMethodId) => {
+    const method = activePaymentMethods.value.find(
+      (item) => item.id === paymentMethodId
+    );
+    if (method) {
+      paymentForm.payment_method = method.code;
+    }
+  }
+);
+
+watch(
+  activePaymentMethods,
+  (methods) => {
+    if (!methods.length || paymentForm.payment_method_id) return;
+
+    const defaultMethod =
+      methods.find((method) => method.code === 'CASH') ?? methods[0];
+    paymentForm.payment_method_id = defaultMethod.id;
+    paymentForm.payment_method = defaultMethod.code;
+  },
+  { immediate: true }
+);
 
 const customerOptions = computed(() => {
   return customers.value.map((c) => ({
@@ -757,6 +786,7 @@ const onConfirmPayment = () =>
 onMounted(() => {
   refreshData();
   runSafely(loadCustomers);
+  runSafely(loadActivePaymentMethods);
 });
 </script>
 

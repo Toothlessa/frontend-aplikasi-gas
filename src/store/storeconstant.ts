@@ -147,6 +147,37 @@ export const SET_LOADING_RECEIVABLE_SUMMARY = '[mutations] set loading receivabl
 export const SET_LOADING_RECEIVABLE_PAYMENT = '[mutations] set loading receivable payment'
 
 /*-----------------------------------------------------*
+ * PAYMENT METHOD                                      *
+ * ----------------------------------------------------*/
+/* actions */
+export const LOAD_PAYMENT_METHODS = '[actions] load payment methods'
+export const LOAD_ACTIVE_PAYMENT_METHODS = '[actions] load active payment methods'
+export const CREATE_PAYMENT_METHOD = '[actions] create payment method'
+export const UPDATE_PAYMENT_METHOD = '[actions] update payment method'
+export const DEACTIVATE_PAYMENT_METHOD = '[actions] deactivate payment method'
+/* mutations */
+export const SET_PAYMENT_METHODS = '[mutations] set payment methods'
+export const SET_ACTIVE_PAYMENT_METHODS = '[mutations] set active payment methods'
+export const SET_LOADING_PAYMENT_METHOD = '[mutations] set loading payment method'
+export const SET_LOADING_PAYMENT_METHOD_CREATE = '[mutations] set loading payment method create'
+export const SET_LOADING_PAYMENT_METHOD_UPDATE = '[mutations] set loading payment method update'
+export const SET_PAYMENT_METHOD_HAS_SAVED = '[mutations] set payment method has saved'
+
+/*-----------------------------------------------------*
+ * DASHBOARD                                           *
+ * ----------------------------------------------------*/
+/* actions */
+export const LOAD_DASHBOARD_OUTSTANDING_PAYMENTS = '[actions] load dashboard outstanding payments'
+export const LOAD_DASHBOARD_PENDING_TITIP_KIRIM = '[actions] load dashboard pending titip kirim'
+/* mutations */
+export const SET_DASHBOARD_OUTSTANDING_PAYMENTS = '[mutations] set dashboard outstanding payments'
+export const SET_DASHBOARD_OUTSTANDING_SUMMARY = '[mutations] set dashboard outstanding summary'
+export const SET_DASHBOARD_PENDING_TITIP_KIRIM = '[mutations] set dashboard pending titip kirim'
+export const SET_DASHBOARD_PENDING_SUMMARY = '[mutations] set dashboard pending summary'
+export const SET_LOADING_DASHBOARD_OUTSTANDING = '[mutations] set loading dashboard outstanding'
+export const SET_LOADING_DASHBOARD_PENDING = '[mutations] set loading dashboard pending'
+
+/*-----------------------------------------------------*
  * USER                                                *
  * ----------------------------------------------------*/
 

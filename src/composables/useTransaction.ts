@@ -48,6 +48,12 @@ export function useTransaction() {
   /* -----------------------------------------------------*
    * LOCALS FUNCTIONS                                     *
    * -----------------------------------------------------*/
+  const getDefaultPaymentMethodId = (): number | null => {
+    const methods = store.state.paymentmethod.activePaymentMethods;
+    const cash = methods.find((method) => method.code === 'CASH');
+    return cash?.id ?? methods[0]?.id ?? null;
+  };
+
   const transactionData = reactive<Partial<Transaction>>({
     amount: 19000,
     quantity: null,
@@ -57,6 +63,7 @@ export function useTransaction() {
     customer_id: null,
     item_id: store.getters['masteritem/getMItemsGasIsi']?.[0]?.id ?? undefined,
     payment_method: 'CASH',
+    payment_method_id: getDefaultPaymentMethodId(),
     paid_amount: null,
   });
 
@@ -73,6 +80,7 @@ export function useTransaction() {
       stockId: 0,
       customer_id: null,
       payment_method: 'CASH',
+      payment_method_id: getDefaultPaymentMethodId(),
       paid_amount: null,
     };
   };
@@ -108,6 +116,7 @@ export function useTransaction() {
       stockId: 0,
       item_id: currentItemId, // Pertahankan item_id yang aktif
       payment_method: 'CASH',
+      payment_method_id: getDefaultPaymentMethodId(),
       paid_amount: null,
     });
 
@@ -224,10 +233,18 @@ export function useTransaction() {
     editedIndex.value = transactions.value.findIndex(t => t.id === item.id);
     const isPartial = isPartialPayment(item);
     const itemTotal = Number(item.total || ((Number(item.amount) || 0) * (Number(item.quantity) || 0)));
+    const receivablePayments =
+      item.receivable?.receivable_payments ?? item.receivable?.receivable_payment ?? [];
+    const firstPayment = receivablePayments[0];
+
     Object.assign(transactionUpdate, {
       ...item,
       total: itemTotal,
       payment_method: isPartial ? 'PARTIAL' : (item.payment_method === 'PARTIAL' ? 'CASH' : (item.payment_method || 'CASH')),
+      payment_method_id:
+        firstPayment?.payment_method_id ??
+        item.payment_method_id ??
+        getDefaultPaymentMethodId(),
       paid_amount: isPartial ? (item.paid_amount ?? 0) : (item.paid_amount ?? itemTotal),
     });
 

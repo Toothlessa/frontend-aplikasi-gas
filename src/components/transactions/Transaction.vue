@@ -131,8 +131,21 @@
 
               <!-- Payment Method Section -->
               <div class="mb-3">
+                <v-select
+                  v-model="transactionData.payment_method_id"
+                  :items="activePaymentMethods"
+                  item-title="name"
+                  item-value="id"
+                  label="Metode Pembayaran"
+                  variant="outlined"
+                  density="compact"
+                  rounded="lg"
+                  prepend-inner-icon="mdi-credit-card-outline"
+                  hide-details
+                  class="mb-3"
+                />
                 <label class="text-caption font-weight-medium d-block mb-1" :style="{ color: isDark ? '#94a3b8' : '#64748b' }">
-                  Metode Pembayaran
+                  Status Pembayaran
                 </label>
                 <v-btn-toggle
                   v-model="transactionData.payment_method"
@@ -478,8 +491,21 @@
 
               <!-- Payment Method Section (Update) -->
               <div class="mt-4 mb-3">
+                <v-select
+                  v-model="transactionUpdate.payment_method_id"
+                  :items="activePaymentMethods"
+                  item-title="name"
+                  item-value="id"
+                  label="Metode Pembayaran"
+                  variant="outlined"
+                  density="compact"
+                  rounded="lg"
+                  prepend-inner-icon="mdi-credit-card-outline"
+                  hide-details
+                  class="mb-3"
+                />
                 <label class="text-caption font-weight-medium d-block mb-1" :style="{ color: isDark ? '#94a3b8' : '#64748b' }">
-                  Pembayaran
+                  Status Pembayaran
                 </label>
                 <v-btn-toggle
                   v-model="transactionUpdate.payment_method"
@@ -660,6 +686,7 @@ import { useCustomer } from '@/composables/useCustomer';
 import { useMasterItem } from '@/composables/useMasterItem';
 import { useGlobal } from '@/composables/useGlobal';
 import { useAuth } from '@/composables/useAuth';
+import { usePaymentMethod } from '@/composables/usePaymentMethod';
 import { SnackbarError, SnackbarSuccess } from '@/components/globalComponent';
 
   /* -----------------------------------------------------*
@@ -730,6 +757,10 @@ const {
 
 const isDark = computed(() => theme.global.current.value.dark);
 const { isAdmin } = useAuth();
+const {
+  activePaymentMethods,
+  loadActivePaymentMethods,
+} = usePaymentMethod();
 const warningShow = ref(false);
 
 watch(
@@ -773,9 +804,29 @@ onMounted(() => {
   onLoadTopCustomerTransaction();
  // onLoadMasterItemByType('ITEM');
   onLoadMasterItemGasIsi();
+  onLoadPaymentMethods();
   onGetTransactionByDate();
   fetchOustandingTransaction();
 });
+
+watch(
+  activePaymentMethods,
+  (methods) => {
+    if (!methods.length) return;
+
+    const defaultMethod =
+      methods.find((method) => method.code === 'CASH') ?? methods[0];
+
+    if (!transactionData.payment_method_id) {
+      transactionData.payment_method_id = defaultMethod.id;
+    }
+
+    if (DialogUpdate.value && !transactionUpdate.payment_method_id) {
+      transactionUpdate.payment_method_id = defaultMethod.id;
+    }
+  },
+  { immediate: true }
+);
 
   /* -----------------------------------------------------*
    * CONSTANTS AND API's                                  *
@@ -883,6 +934,14 @@ onMounted(() => {
   const onLoadTopCustomerTransaction = async () => {
     try {
       await loadTopCustomerTransaction();
+    } catch (e) {
+      validationError(e);
+    }
+  };
+
+  const onLoadPaymentMethods = async () => {
+    try {
+      await loadActivePaymentMethods();
     } catch (e) {
       validationError(e);
     }

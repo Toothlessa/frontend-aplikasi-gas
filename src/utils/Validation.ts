@@ -167,6 +167,38 @@ export default class Validations {
     }
   }
 
+  /*======================================================*
+  * ERROR CODE PAYMENT METHOD                             *
+  * ======================================================*/
+  static getErrorMessageCodeFromPaymentMethod(errorCode: string): string {
+    switch (errorCode) {
+      case "PAYMENT_METHOD_NOT_FOUND":
+        return "Metode pembayaran tidak ditemukan.";
+      case "PAYMENT_METHOD_CODE_EXISTS":
+        return "Kode metode pembayaran sudah digunakan.";
+      case "The code field is required.":
+        return "Silakan isi kode metode pembayaran.";
+      case "The name field is required.":
+        return "Silakan isi nama metode pembayaran.";
+      case "The code has already been taken.":
+        return "Kode metode pembayaran sudah digunakan.";
+      default:
+        return "Terjadi kesalahan saat memproses metode pembayaran.";
+    }
+  }
+
+  /*======================================================*
+  * ERROR CODE DASHBOARD                                  *
+  * ======================================================*/
+  static getErrorMessageCodeFromDashboard(errorCode: string): string {
+    switch (errorCode) {
+      case "The selected status is invalid.":
+        return "Filter status dashboard tidak valid.";
+      default:
+        return "Terjadi kesalahan saat memuat data dashboard.";
+    }
+  }
+
   /* ======================================================*
   * ERROR CODE STOCK                                       *
   * =======================================================*/

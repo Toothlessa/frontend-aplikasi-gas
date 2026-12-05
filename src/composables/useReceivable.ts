@@ -28,10 +28,16 @@ export function useReceivable() {
   const paymentForm = reactive<ReceivablePaymentPayload>({
     amount: 0,
     payment_method: 'CASH',
+    payment_method_id: null,
     description: '',
   });
 
   const activeReceivable = ref<Receivable | null>(null);
+
+  const getDefaultPaymentMethod = () => {
+    const methods = store.state.paymentmethod.activePaymentMethods;
+    return methods.find((method) => method.code === 'CASH') ?? methods[0] ?? null;
+  };
 
   /* ----------------------------------------------------*
    * COMPUTED PROPERTIES FROM STORE                      *
@@ -156,16 +162,25 @@ export function useReceivable() {
   };
 
   const openPayment = (item: Receivable) => {
+    const defaultMethod = getDefaultPaymentMethod();
+
     activeReceivable.value = item;
     paymentForm.amount = item.remaining_amount > 0 ? item.remaining_amount : 0;
-    paymentForm.payment_method = 'CASH';
+    paymentForm.payment_method = defaultMethod?.code ?? 'CASH';
+    paymentForm.payment_method_id = defaultMethod?.id ?? null;
     paymentForm.description = '';
     dialogPayment.value = true;
   };
 
   const submitPayment = async () => {
     if (!activeReceivable.value) return;
-    const payload = { ...paymentForm };
+    const selectedPaymentMethod = store.state.paymentmethod.activePaymentMethods.find(
+      (method) => method.id === paymentForm.payment_method_id
+    );
+    const payload = {
+      ...paymentForm,
+      payment_method: selectedPaymentMethod?.code ?? paymentForm.payment_method,
+    };
     const result = await store.dispatch(`receivable/${ADD_RECEIVABLE_PAYMENT}`, {
       id: activeReceivable.value.id,
       payload,

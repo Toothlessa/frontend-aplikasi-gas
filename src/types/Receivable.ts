@@ -23,6 +23,7 @@ export interface ReceivablePayment {
   payment_date?: string;
   amount: number;
   payment_method: ReceivablePaymentMethod | string;
+  payment_method_id?: number | null;
   description?: string;
   created_at?: string;
 }
@@ -71,6 +72,7 @@ export interface ReceivableSummary {
 export interface ReceivablePaymentPayload {
   amount: number;
   payment_method: ReceivablePaymentMethod | string;
+  payment_method_id?: number | null;
   description?: string;
 }
 

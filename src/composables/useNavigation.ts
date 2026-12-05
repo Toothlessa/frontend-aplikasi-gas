@@ -1,5 +1,6 @@
 import { computed, ref } from "vue";
 import { useGlobal } from "./useGlobal";
+import { IS_ADMIN_GETTER } from "@/store/storeconstant";
 
 export function useNavigation() {
 
@@ -19,6 +20,7 @@ export function useNavigation() {
 
   const isDarkTheme = ref<boolean>(theme.global.current.value.dark);
   const savedTheme = localStorage.getItem('theme');
+  const isAdmin = computed(() => store.getters[`auth/${IS_ADMIN_GETTER}`]);
 
   const rail = ref(false);
   const drawer = ref<boolean>(false);
@@ -44,11 +46,19 @@ export function useNavigation() {
     ['mdi-invoice', 'Invoices', '/receivable'],
   ];
 
-  const masterPageChild = [
-    ['mdi-car', 'Asset', '/asset'],
-    ['mdi-account-tie', 'Customer', '/customer'],
-    ['mdi-package-variant', 'Item', '/masteritem'],
-  ];
+  const masterPageChild = computed(() => {
+    const items = [
+      ['mdi-car', 'Asset', '/asset'],
+      ['mdi-account-tie', 'Customer', '/customer'],
+      ['mdi-package-variant', 'Item', '/masteritem'],
+    ];
+
+    if (isAdmin.value) {
+      items.push(['mdi-credit-card-settings-outline', 'Metode Pembayaran', '/payment-methods']);
+    }
+
+    return items;
+  });
 
   const toggleDrawerLocation = () => {
     drawerLocation.value = drawerLocation.value === 'left' ? 'right' : 'left';
