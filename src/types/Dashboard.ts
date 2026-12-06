@@ -1,4 +1,14 @@
+import type { ReceivableSnapshot } from './Receivable';
+
 export type DashboardOutstandingStatus = 'ALL' | 'UNPAID' | 'PARTIAL';
+
+export interface DashboardFulfillment {
+  type: 'KIRIM' | 'TITIP';
+  id: number;
+  status: string;
+  jumlah: number;
+  sisa: number;
+}
 
 export interface DashboardOutstandingSummary {
   total_outstanding: number;
@@ -34,6 +44,7 @@ export interface DashboardOutstandingPayment {
   source_type?: string;
   source_id?: number;
   source?: DashboardOutstandingSource | null;
+  fulfillment?: DashboardFulfillment | null;
   customer?: DashboardOutstandingCustomer | null;
   created_at?: string;
   aging_days?: number;
@@ -70,6 +81,7 @@ export interface DashboardPendingTitipKirim {
   uid?: string;
   id: number;
   transaction_id?: number | null;
+  receivable?: ReceivableSnapshot | null;
   type?: 'TITIP' | 'KIRIM' | string;
   tanggal_titip?: string;
   status?: string;

@@ -1,6 +1,29 @@
 export type ReceivableStatus = 'UNPAID' | 'PARTIAL' | 'PAID';
 export type ReceivablePaymentMethod = 'CASH' | 'TRANSFER' | 'QRIS' | 'DEBIT' | 'PARTIAL';
 
+/**
+ * Ringkasan piutang yang ikut dikirim pada resource pengiriman, titip tabung,
+ * dan pending titip/kirim di dashboard.
+ */
+export interface ReceivableSnapshot {
+  id: number;
+  invoice_number?: string;
+  status: string;
+  total_amount: number;
+  paid_amount: number;
+  remaining_amount: number;
+}
+
+/**
+ * Objek pembayaran opsional yang dapat dikirim bersama pemenuhan pengiriman
+ * atau pengambilan titip tabung agar pelunasan dicatat secara atomik.
+ */
+export interface FulfillmentPayment {
+  amount: number;
+  payment_method_id?: number | null;
+  payment_method?: string;
+}
+
 export interface ReceivableItem {
   id: number;
   receivable_id: number;

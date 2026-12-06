@@ -142,6 +142,19 @@
             Jatuh tempo {{ formatDate(item.due_date) }}
           </div>
         </template>
+
+        <template #[`item.fulfillment`]="{ item }">
+          <v-chip
+            v-if="item.fulfillment && Number(item.fulfillment.sisa) > 0"
+            size="x-small"
+            variant="tonal"
+            :color="item.fulfillment.type === 'KIRIM' ? 'indigo-darken-2' : 'orange-darken-3'"
+          >
+            {{ item.fulfillment.type === 'KIRIM' ? 'Sisa Kirim' : 'Sisa Titip' }}:
+            {{ item.fulfillment.sisa }}
+          </v-chip>
+          <span v-else class="text-caption text-medium-emphasis">-</span>
+        </template>
       </v-data-table-virtual>
     </div>
 
@@ -188,6 +201,7 @@ const headers = [
   { title: 'Sisa', key: 'remaining_amount', align: 'end' as const },
   { title: 'Umur', key: 'aging_days', align: 'center' as const },
   { title: 'Sumber', key: 'source', align: 'start' as const },
+  { title: 'Pemenuhan', key: 'fulfillment', align: 'center' as const },
 ];
 
 const statusOptions = [

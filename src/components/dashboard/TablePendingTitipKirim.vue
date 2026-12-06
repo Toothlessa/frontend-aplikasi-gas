@@ -126,18 +126,194 @@
           </v-chip>
         </template>
 
+        <template #[`item.receivable`]="{ item }">
+          <v-chip
+            v-if="isReceivablePaid(item.receivable)"
+            size="x-small"
+            variant="tonal"
+            color="teal-darken-2"
+            prepend-icon="mdi-check-circle-outline"
+          >
+            LUNAS
+          </v-chip>
+          <v-chip
+            v-else
+            size="x-small"
+            variant="tonal"
+            color="orange-darken-3"
+            prepend-icon="mdi-cash-clock"
+          >
+            Belum Lunas: {{ formatPrice(Number(item.receivable?.remaining_amount ?? 0)) }}
+          </v-chip>
+        </template>
+
         <template #[`item.actions`]="{ item }">
           <v-btn
             size="x-small"
             variant="tonal"
             :color="getType(item) === 'KIRIM' ? 'indigo-darken-2' : 'orange-darken-3'"
-            @click="router.push(getType(item) === 'KIRIM' ? '/pengiriman' : '/titip-tabung')"
+            @click="openFulfillmentDialog(item)"
           >
             {{ getType(item) === 'KIRIM' ? 'Antar' : 'Ambil' }}
           </v-btn>
         </template>
       </v-data-table-virtual>
     </div>
+
+    <v-dialog v-model="dialogFulfillment" max-width="520" persistent>
+      <v-card rounded="lg">
+        <v-card-title class="text-h6 font-weight-bold pa-4">
+          {{ fulfillmentMode === 'KIRIM' ? 'Catat Pengantaran Tabung' : 'Catat Pengambilan Tabung' }}
+        </v-card-title>
+        <v-divider />
+        <v-card-text class="pa-4">
+          <v-alert type="info" variant="tonal" density="compact" class="mb-3">
+            Customer: <strong>{{ activeFulfillment?.customer?.customer_name || '-' }}</strong><br />
+            Item: <strong>{{ activeFulfillment?.item?.item_name || '-' }}</strong><br />
+            Sisa belum dipenuhi:
+            <strong>{{ activeFulfillment?.sisa ?? 0 }} tabung</strong>
+          </v-alert>
+
+          <v-alert
+            v-if="fulfillmentNonFieldErrors.length"
+            type="error"
+            variant="tonal"
+            class="mb-3"
+          >
+            <div v-for="(err, idx) in fulfillmentNonFieldErrors" :key="idx">{{ err }}</div>
+          </v-alert>
+
+          <div class="d-flex align-center ga-2 mb-2">
+            <v-text-field
+              v-model.number="fulfillmentForm.jumlah"
+              type="number"
+              min="1"
+              :max="activeFulfillment?.sisa"
+              :label="fulfillmentMode === 'KIRIM' ? 'Jumlah Diantar Sekarang *' : 'Jumlah Diambil Sekarang *'"
+              variant="outlined"
+              density="comfortable"
+              :error-messages="fulfillmentFieldErrors.jumlah"
+              class="flex-grow-1"
+            />
+            <v-btn
+              variant="tonal"
+              :color="fulfillmentMode === 'KIRIM' ? 'indigo-darken-2' : 'orange-darken-3'"
+              class="mb-5"
+              @click="onFillAllSisa"
+            >
+              Semua Sisa
+            </v-btn>
+          </div>
+
+          <v-text-field
+            v-model="fulfillmentForm.tanggal"
+            type="date"
+            :label="fulfillmentMode === 'KIRIM' ? 'Tanggal Pengantaran *' : 'Tanggal Pengambilan *'"
+            variant="outlined"
+            density="comfortable"
+            :error-messages="
+              fulfillmentMode === 'KIRIM'
+                ? fulfillmentFieldErrors.tanggal_pemenuhan
+                : fulfillmentFieldErrors.tanggal_ambil
+            "
+            class="mb-2"
+          />
+
+          <v-textarea
+            v-model="fulfillmentForm.catatan"
+            label="Catatan (opsional)"
+            rows="2"
+            variant="outlined"
+            density="comfortable"
+            :error-messages="fulfillmentFieldErrors.catatan"
+          />
+
+          <v-sheet v-if="activeRemaining > 0" variant="tonal" rounded="lg" class="pa-3">
+            <div class="d-flex align-center ga-2 mb-1">
+              <v-icon color="orange-darken-3" size="20">mdi-cash-clock</v-icon>
+              <span class="font-weight-bold">Pembayaran Tagihan</span>
+              <v-spacer />
+              <v-chip size="x-small" variant="tonal" color="orange-darken-3">
+                Sisa {{ formatPrice(activeRemaining) }}
+              </v-chip>
+            </div>
+
+            <v-checkbox
+              v-model="paymentForm.enabled"
+              label="Sekaligus catat pembayaran"
+              density="compact"
+              hide-details
+              color="orange-darken-3"
+              @update:model-value="onTogglePayment(activeRemaining)"
+            />
+
+            <template v-if="paymentForm.enabled">
+              <v-row dense class="mt-2">
+                <v-col cols="12" sm="6">
+                  <v-text-field
+                    v-model.number="paymentForm.amount"
+                    type="number"
+                    min="1"
+                    :max="activeRemaining"
+                    label="Nominal Bayar"
+                    prefix="Rp"
+                    variant="outlined"
+                    density="comfortable"
+                    :error-messages="fulfillmentFieldErrors['payment.amount']"
+                  />
+                </v-col>
+                <v-col cols="12" sm="6">
+                  <v-select
+                    v-model="paymentForm.payment_method_id"
+                    :items="paymentMethodOptions"
+                    item-title="title"
+                    item-value="value"
+                    label="Metode Pembayaran"
+                    variant="outlined"
+                    density="comfortable"
+                    :error-messages="fulfillmentFieldErrors['payment.payment_method_id']"
+                  />
+                </v-col>
+              </v-row>
+              <div class="text-caption text-medium-emphasis">
+                Nominal otomatis dibatasi maksimum sisa tagihan.
+              </div>
+            </template>
+          </v-sheet>
+          <v-chip
+            v-else
+            size="small"
+            variant="tonal"
+            color="teal-darken-2"
+            prepend-icon="mdi-check-circle-outline"
+            class="mt-1"
+          >
+            Tagihan Sudah Lunas
+          </v-chip>
+        </v-card-text>
+        <v-divider />
+        <v-card-actions class="pa-3 justify-end">
+          <v-btn variant="text" :disabled="loadingFulfillment" @click="dialogFulfillment = false">
+            Batal
+          </v-btn>
+          <v-btn
+            :color="fulfillmentMode === 'KIRIM' ? 'indigo-darken-2' : 'orange-darken-3'"
+            variant="flat"
+            :loading="loadingFulfillment"
+            :disabled="!canSubmitFulfillment"
+            @click="onSubmitFulfillment"
+          >
+            {{ fulfillmentMode === 'KIRIM' ? 'Konfirmasi Antar' : 'Simpan Pengambilan' }}
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <SnackbarSuccess
+      v-model="snackbarSuccess.show"
+      :message="snackbarSuccess.message"
+      :timeout="3000"
+    />
 
     <SnackbarError
       :messages="validationErrorMessages"
@@ -148,29 +324,44 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, reactive } from 'vue';
 import { useTheme } from 'vuetify';
-import { SnackbarError } from '@/components/globalComponent';
+import { SnackbarError, SnackbarSuccess } from '@/components/globalComponent';
 import { useDashboard } from '@/composables/useDashboard';
 import { useGlobal } from '@/composables/useGlobal';
-import type { DashboardPendingTitipKirim } from '@/types';
-import { useRouter } from 'vue-router';
+import type { DashboardPendingTitipKirim, ReceivableSnapshot } from '@/types';
 
 const theme = useTheme();
 const isDark = computed(() => theme.global.current.value.dark);
-const router = useRouter();
 
 const {
+  formatPrice,
   validationError,
   validationErrorMessages,
   validationShowError,
 } = useGlobal();
+
+const snackbarSuccess = reactive({ show: false, message: '' });
 
 const {
   pendingTitipKirim,
   pendingSummary,
   loadingPending,
   fetchPendingTitipKirim,
+  dialogFulfillment,
+  fulfillmentMode,
+  activeFulfillment,
+  loadingFulfillment,
+  fulfillmentForm,
+  fulfillmentFieldErrors,
+  fulfillmentNonFieldErrors,
+  paymentForm,
+  paymentMethodOptions,
+  loadActivePaymentMethods,
+  openFulfillmentDialog,
+  onFillAllSisa,
+  onTogglePayment,
+  submitFulfillment,
 } = useDashboard();
 
 const headers = [
@@ -181,6 +372,7 @@ const headers = [
   { title: 'Jumlah', key: 'jumlah', align: 'end' as const },
   { title: 'Diambil', key: 'jumlah_diambil', align: 'end' as const },
   { title: 'Sisa', key: 'sisa', align: 'end' as const },
+  { title: 'Status Bayar', key: 'receivable', align: 'center' as const },
   { title: 'Status', key: 'status', align: 'center' as const },
   { title: 'Aksi', key: 'actions', align: 'center' as const, sortable: false },
 ];
@@ -191,6 +383,44 @@ const loading = computed(() => loadingPending.value);
 
 const getType = (item: DashboardPendingTitipKirim): string =>
   String(item.type ?? 'TITIP').toUpperCase();
+
+const isReceivablePaid = (receivable?: ReceivableSnapshot | null) => {
+  if (!receivable) return true;
+  return (
+    String(receivable.status).toUpperCase() === 'PAID' ||
+    Number(receivable.remaining_amount) <= 0
+  );
+};
+
+const activeRemaining = computed(() =>
+  Number(activeFulfillment.value?.receivable?.remaining_amount ?? 0)
+);
+
+const canSubmitFulfillment = computed(() => {
+  if (loadingFulfillment.value) return false;
+  const jumlah = Number(fulfillmentForm.jumlah);
+  if (jumlah < 1 || jumlah > Number(activeFulfillment.value?.sisa ?? 0)) return false;
+  if (paymentForm.enabled) {
+    const amount = Number(paymentForm.amount);
+    if (amount < 1 || amount > activeRemaining.value) return false;
+  }
+  return true;
+});
+
+const onSubmitFulfillment = async () => {
+  try {
+    const ok = await submitFulfillment();
+    if (ok) {
+      snackbarSuccess.message =
+        fulfillmentMode.value === 'KIRIM'
+          ? 'Pengantaran tabung berhasil dicatat.'
+          : 'Pengambilan tabung berhasil dicatat.';
+      snackbarSuccess.show = true;
+    }
+  } catch (error) {
+    validationError(error);
+  }
+};
 
 const statusColor = (status?: string) => {
   switch (String(status || '').toUpperCase()) {
@@ -232,7 +462,12 @@ const loadData = async () => {
   }
 };
 
-onMounted(loadData);
+onMounted(async () => {
+  await Promise.all([
+    loadData(),
+    loadActivePaymentMethods().catch(() => undefined),
+  ]);
+});
 </script>
 
 <style scoped>

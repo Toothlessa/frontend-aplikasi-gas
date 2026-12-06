@@ -12,6 +12,7 @@ import type {
     PengirimanPemenuhanPayload,
     PengirimanStatus,
 } from '@/types';
+import { useFulfillmentPayment } from '@/composables/useFulfillmentPayment';
 import {
     fillAmbilSemuaSisa,
     getTodayYYYYMMDD,
@@ -19,7 +20,14 @@ import {
 } from '@/utils/titipTabungRules';
 
 const FORM_KNOWN_FIELDS = ['customer_id', 'item_id', 'jumlah', 'tanggal_kirim', 'catatan'] as const;
-const PEMENUHAN_KNOWN_FIELDS = ['jumlah', 'tanggal_pemenuhan', 'catatan'] as const;
+const PEMENUHAN_KNOWN_FIELDS = [
+    'jumlah',
+    'tanggal_pemenuhan',
+    'catatan',
+    'payment.amount',
+    'payment.payment_method_id',
+    'payment.payment_method',
+] as const;
 const VOID_KNOWN_FIELDS = ['alasan'] as const;
 
 function buildFullErrorMessages(error: unknown): string[] {
@@ -44,6 +52,17 @@ function buildFullErrorMessages(error: unknown): string[] {
 }
 
 export function usePengiriman() {
+    const {
+        paymentForm,
+        paymentMethodOptions,
+        activePaymentMethods,
+        loadActivePaymentMethods,
+        resetPayment,
+        fillPaymentFull,
+        onTogglePayment,
+        buildPayment,
+    } = useFulfillmentPayment();
+
     const items = ref<Pengiriman[]>([]);
     const totalItems = ref(0);
     const page = ref(1);
@@ -184,12 +203,17 @@ export function usePengiriman() {
         pemenuhanForm.catatan = '';
         pemenuhanFieldErrors.value = {};
         pemenuhanNonFieldErrors.value = [];
+        resetPayment(Number(item.receivable?.remaining_amount ?? 0));
         dialogPemenuhan.value = true;
     };
 
     const onFillSemuaSisa = () => {
         if (!activeItem.value) return;
         pemenuhanForm.jumlah = fillAmbilSemuaSisa(activeItem.value.sisa);
+        const remaining = Number(activeItem.value.receivable?.remaining_amount ?? 0);
+        if (remaining > 0) {
+            fillPaymentFull(remaining);
+        }
     };
 
     const openVoidDialog = (pemenuhan: PengirimanPemenuhan) => {
@@ -247,6 +271,13 @@ export function usePengiriman() {
             tanggal_pemenuhan: pemenuhanForm.tanggal_pemenuhan || getTodayYYYYMMDD(),
             catatan: pemenuhanForm.catatan.trim() !== '' ? pemenuhanForm.catatan.trim() : null,
         };
+
+        const payment = buildPayment(
+            Number(activeItem.value.receivable?.remaining_amount ?? 0)
+        );
+        if (payment) {
+            payload.payment = payment;
+        }
 
         const targetId = activeItem.value.id;
 
@@ -362,6 +393,11 @@ export function usePengiriman() {
         pemenuhanForm,
         pemenuhanFieldErrors,
         pemenuhanNonFieldErrors,
+        paymentForm,
+        paymentMethodOptions,
+        activePaymentMethods,
+        loadActivePaymentMethods,
+        onTogglePayment,
         voidReason,
         voidFieldErrors,
         voidNonFieldErrors,

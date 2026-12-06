@@ -1,3 +1,5 @@
+import type { FulfillmentPayment, ReceivableSnapshot } from './Receivable';
+
 export type PengirimanStatus = 'pending' | 'sebagian' | 'selesai' | 'dibatalkan';
 
 export interface PengirimanCustomer {
@@ -32,6 +34,7 @@ export interface PengirimanPemenuhan {
 export interface Pengiriman {
     id: number;
     transaction_id: number | null;
+    receivable?: ReceivableSnapshot | null;
     customer_id: number;
     customer?: PengirimanCustomer;
     item_id: number;
@@ -69,6 +72,7 @@ export interface PengirimanPemenuhanPayload {
     jumlah: number;
     tanggal_pemenuhan?: string;
     catatan?: string | null;
+    payment?: FulfillmentPayment;
 }
 
 export interface PengirimanVoidPayload {

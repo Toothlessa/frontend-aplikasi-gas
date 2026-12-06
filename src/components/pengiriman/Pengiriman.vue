@@ -127,6 +127,27 @@
           </v-chip>
         </template>
 
+        <template #[`item.receivable`]="{ item }">
+          <v-chip
+            v-if="isReceivablePaid(item.receivable)"
+            size="small"
+            variant="tonal"
+            color="teal-darken-2"
+            prepend-icon="mdi-check-circle-outline"
+          >
+            LUNAS
+          </v-chip>
+          <v-chip
+            v-else
+            size="small"
+            variant="tonal"
+            color="orange-darken-3"
+            prepend-icon="mdi-cash-clock"
+          >
+            Belum Lunas: {{ formatPrice(Number(item.receivable?.remaining_amount ?? 0)) }}
+          </v-chip>
+        </template>
+
         <template #[`item.status`]="{ item }">
           <v-chip size="small" variant="flat" :color="getStatusColor(item.status)">
             {{ item.status_label || item.status }}
@@ -312,6 +333,74 @@
             density="comfortable"
             :error-messages="pemenuhanFieldErrors.catatan"
           />
+
+          <v-sheet
+            v-if="activeItem?.receivable && Number(activeItem.receivable.remaining_amount) > 0"
+            variant="tonal"
+            rounded="lg"
+            class="pa-3"
+          >
+            <div class="d-flex align-center ga-2 mb-1">
+              <v-icon color="orange-darken-3" size="20">mdi-cash-clock</v-icon>
+              <span class="font-weight-bold">Pembayaran Tagihan</span>
+              <v-spacer />
+              <v-chip size="x-small" variant="tonal" color="orange-darken-3">
+                Sisa {{ formatPrice(Number(activeItem.receivable.remaining_amount)) }}
+              </v-chip>
+            </div>
+
+            <v-checkbox
+              v-model="paymentForm.enabled"
+              label="Sekaligus catat pembayaran"
+              density="compact"
+              hide-details
+              color="orange-darken-3"
+              @update:model-value="onTogglePayment(Number(activeItem?.receivable?.remaining_amount ?? 0))"
+            />
+
+            <template v-if="paymentForm.enabled">
+              <v-row dense class="mt-2">
+                <v-col cols="12" sm="6">
+                  <v-text-field
+                    v-model.number="paymentForm.amount"
+                    type="number"
+                    min="1"
+                    :max="Number(activeItem.receivable.remaining_amount)"
+                    label="Nominal Bayar"
+                    prefix="Rp"
+                    variant="outlined"
+                    density="comfortable"
+                    :error-messages="pemenuhanFieldErrors['payment.amount']"
+                  />
+                </v-col>
+                <v-col cols="12" sm="6">
+                  <v-select
+                    v-model="paymentForm.payment_method_id"
+                    :items="paymentMethodOptions"
+                    item-title="title"
+                    item-value="value"
+                    label="Metode Pembayaran"
+                    variant="outlined"
+                    density="comfortable"
+                    :error-messages="pemenuhanFieldErrors['payment.payment_method_id']"
+                  />
+                </v-col>
+              </v-row>
+              <div class="text-caption text-medium-emphasis">
+                Nominal otomatis dibatasi maksimum sisa tagihan.
+              </div>
+            </template>
+          </v-sheet>
+          <v-chip
+            v-else
+            size="small"
+            variant="tonal"
+            color="teal-darken-2"
+            prepend-icon="mdi-check-circle-outline"
+            class="mt-1"
+          >
+            Tagihan Sudah Lunas
+          </v-chip>
         </v-card-text>
         <v-divider />
         <v-card-actions class="pa-3 justify-end">
@@ -322,7 +411,14 @@
             color="indigo-darken-2"
             variant="flat"
             :loading="loadingAction"
-            :disabled="pemenuhanForm.jumlah < 1 || pemenuhanForm.jumlah > (activeItem?.sisa ?? 0)"
+            :disabled="
+              pemenuhanForm.jumlah < 1 ||
+              pemenuhanForm.jumlah > (activeItem?.sisa ?? 0) ||
+              (paymentForm.enabled &&
+                (Number(paymentForm.amount) < 1 ||
+                  Number(paymentForm.amount) >
+                    Number(activeItem?.receivable?.remaining_amount ?? 0)))
+            "
             @click="submitPemenuhan"
           >
             Konfirmasi Antar
@@ -501,8 +597,11 @@
 import { computed, onMounted } from 'vue';
 import store from '@/store/store';
 import { IS_ADMIN_GETTER } from '@/store/storeconstant';
+import { useGlobal } from '@/composables/useGlobal';
 import { usePengiriman } from '@/composables/usePengiriman';
-import type { Pengiriman, PengirimanStatus } from '@/types';
+import type { Pengiriman, PengirimanStatus, ReceivableSnapshot } from '@/types';
+
+const { formatPrice } = useGlobal();
 
 const isAdmin = computed(() => Boolean(store.getters[`auth/${IS_ADMIN_GETTER}`]));
 
@@ -533,6 +632,10 @@ const {
   pemenuhanForm,
   pemenuhanFieldErrors,
   pemenuhanNonFieldErrors,
+  paymentForm,
+  paymentMethodOptions,
+  loadActivePaymentMethods,
+  onTogglePayment,
   voidReason,
   voidFieldErrors,
   voidNonFieldErrors,
@@ -558,6 +661,7 @@ const headers = [
   { title: 'Pesan', key: 'jumlah', align: 'end' as const },
   { title: 'Terkirim', key: 'jumlah_terkirim', align: 'end' as const },
   { title: 'Sisa', key: 'sisa', align: 'end' as const },
+  { title: 'Status Bayar', key: 'receivable', align: 'center' as const },
   { title: 'Status', key: 'status', align: 'center' as const },
   { title: 'Aksi', key: 'actions', align: 'center' as const, sortable: false },
 ];
@@ -569,6 +673,14 @@ const statusFilterOptions = [
   { title: 'Selesai', value: 'selesai' },
   { title: 'Dibatalkan', value: 'dibatalkan' },
 ];
+
+const isReceivablePaid = (receivable?: ReceivableSnapshot | null) => {
+  if (!receivable) return true;
+  return (
+    String(receivable.status).toUpperCase() === 'PAID' ||
+    Number(receivable.remaining_amount) <= 0
+  );
+};
 
 const canDeliver = (item: Pengiriman) =>
   ['pending', 'sebagian'].includes(item.status) && Number(item.sisa) > 0;
@@ -608,6 +720,10 @@ const onFilterChange = () => {
 };
 
 onMounted(async () => {
-  await Promise.all([fetchList(), fetchDropdownOptions()]);
+  await Promise.all([
+    fetchList(),
+    fetchDropdownOptions(),
+    loadActivePaymentMethods().catch(() => undefined),
+  ]);
 });
 </script>

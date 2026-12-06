@@ -186,6 +186,30 @@ User dan hanya untuk `role === 'admin'`.
   contoh pola penanganan form yang lebih lengkap.
 - Master Data: masing-masing domain mengikuti pola `useX` -> Vuex module -> Service -> Api.
 
+### Indikator silang dan modal gabungan antar/ambil + pelunasan
+
+- Backend menyertakan snapshot `receivable` (`id`, `invoice_number`, `status`, `total_amount`,
+  `paid_amount`, `remaining_amount`) pada resource pengiriman, titip tabung, dan pending
+  titip/kirim dashboard. Tipe frontend memakai `ReceivableSnapshot`.
+- Tabel `Pengiriman.vue`, `TitipTabung.vue`, dan `TablePendingTitipKirim.vue` menampilkan kolom
+  **Status Bayar**: hijau `LUNAS` bila `receivable` null, status `PAID`, atau `remaining_amount <= 0`;
+  oranye `Belum Lunas: Rp X` bila masih ada sisa.
+- `TableOutstandingPayments.vue` menampilkan badge `Sisa Kirim: X` / `Sisa Titip: X` dari
+  `fulfillment` (maksimum satu pengiriman/titip terkait transaksi sumber).
+- Dialog Catat Pengantaran (`Pengiriman.vue`) dan Catat Pengambilan (`TitipTabung.vue`) memiliki
+  section **Pembayaran Tagihan**. Checkbox "Sekaligus catat pembayaran" default mati dan otomatis
+  aktif saat tombol "Semua Sisa" ditekan. Saat aktif, nominal default penuh sebesar
+  `remaining_amount` (dibatasi maksimum) dan metode default `CASH`. Objek `payment` hanya dikirim
+  di payload `catatPemenuhan` / `catatPengambilan` bila checkbox aktif dan nominal > 0.
+- Bila tagihan sudah lunas atau tidak ada piutang, dialog menampilkan badge hijau
+  "Tagihan Sudah Lunas" tanpa form pembayaran.
+- Tombol **Antar** / **Ambil** di `TablePendingTitipKirim.vue` membuka dialog pemenuhan/pengambilan
+  langsung di dashboard. Setelah sukses, `fetchPendingTitipKirim()` dan
+  `fetchOutstandingPayments()` sama-sama dipanggil ulang.
+- Form pembayaran dipusatkan di `composables/useFulfillmentPayment.ts` dan memakai
+  `paymentmethod.activePaymentMethods` dari Vuex (default `CASH`). Tipe payload memakai
+  `FulfillmentPayment`.
+
 ## 6. Isu teknis yang ditemukan
 
 1. `baseURL` hardcoded `http://127.0.0.1:8000/api/` (akan diganti `process.env.VUE_APP_API_BASE_URL`).

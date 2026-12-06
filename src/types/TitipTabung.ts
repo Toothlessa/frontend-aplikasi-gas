@@ -1,3 +1,5 @@
+import type { FulfillmentPayment, ReceivableSnapshot } from './Receivable';
+
 export type TitipTabungStatus = 'dititipkan' | 'sebagian' | 'selesai' | 'dibatalkan';
 
 export interface TitipTabungCustomer {
@@ -31,6 +33,7 @@ export interface Pengambilan {
 
 export interface TitipTabung {
   id: number;
+  receivable?: ReceivableSnapshot | null;
   customer_id: number;
   customer?: TitipTabungCustomer;
   item_id: number;
@@ -80,6 +83,7 @@ export interface TitipTabungPengambilanPayload {
   jumlah: number;
   tanggal_ambil?: string;
   catatan?: string | null;
+  payment?: FulfillmentPayment;
 }
 
 export interface TitipTabungVoidPayload {
