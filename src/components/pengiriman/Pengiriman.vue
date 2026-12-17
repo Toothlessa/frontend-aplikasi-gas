@@ -23,13 +23,13 @@
           >
             Muat Ulang
           </v-btn>
-          <v-btn
+          <!-- <v-btn
             color="indigo-darken-2"
             prepend-icon="mdi-plus"
             @click="openCreateDialog"
           >
             Tambah Pengiriman
-          </v-btn>
+          </v-btn> -->
         </div>
       </v-card-text>
     </v-card>
@@ -641,7 +641,7 @@ const {
   voidNonFieldErrors,
   fetchList,
   fetchDropdownOptions,
-  openCreateDialog,
+  //openCreateDialog,
   openDetailDialog,
   openPemenuhanDialog,
   onFillSemuaSisa,

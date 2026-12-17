@@ -1,125 +1,175 @@
 <template>
-  <v-dialog v-model="localDialog" max-width="700px" persistent>
-    <v-card class="dialog-card" rounded="xl">
-      <!-- Header -->
-      <v-card-title class="dialog-header">
-        <v-icon size="26" class="mr-3">mdi-shape-plus</v-icon>
-        <span class="text-h6 font-weight-medium">Manage Categories</span>
-      </v-card-title>
+  <v-dialog v-model="localDialog" max-width="740px" persistent>
+    <v-card
+      class="surface-card overflow-hidden"
+      :class="{ 'is-dark': isDark }"
+      rounded="xl"
+      elevation="12"
+    >
+      <!-- Unified Emerald/Teal Header -->
+      <div class="dialog-header pa-5 d-flex align-center justify-space-between">
+        <div class="d-flex align-center ga-3">
+          <v-avatar color="rgba(255, 255, 255, 0.18)" size="42" rounded="lg">
+            <v-icon color="white" size="24">mdi-shape-plus</v-icon>
+          </v-avatar>
+          <div>
+            <div class="text-subtitle-1 font-weight-bold text-white">Kelola Kategori Item</div>
+            <div class="text-caption text-white" style="opacity: 0.85;">
+              Tambah atau perbarui kategori serta prefix kode otomatis
+            </div>
+          </div>
+        </div>
 
-      <!-- Form -->
-      <v-card-text class="px-6 pt-6">
-        <v-text-field
-          v-model="localCategory.name"
-          label="Category Name"
-          variant="outlined"
-          density="comfortable"
-          prepend-inner-icon="mdi-tag-plus-outline"
-          clearable
-          class="form-field"
-        />
-
-        <v-text-field
-          v-model="localCategory.prefix"
-          label="Prefix"
-          variant="outlined"
-          density="comfortable"
-          prepend-inner-icon="mdi-tag-plus-outline"
-          clearable
-          class="form-field"
-        />
-      </v-card-text>
-
-      <!-- Buttons -->
-      <v-card-actions class="dialog-actions">
-        <v-spacer />
         <v-btn
+          icon="mdi-close"
           variant="text"
-          class="cancel-btn"
+          color="white"
+          size="small"
           :loading="loadingCancel"
           @click="handleClose"
-        >
-          Close
-        </v-btn>
-        <v-btn
-          color="cyan-darken-1"
-          variant="elevated"
-          class="save-btn"
-          :loading="loadingSave"
-          @click="handleSave"
-        >
-          Save Category
-        </v-btn>
-      </v-card-actions>
+        />
+      </div>
+
+      <!-- Form -->
+      <v-card-text class="pa-6">
+        <v-row dense>
+          <v-col cols="12" sm="7">
+            <label class="field-label d-block mb-1">Nama Kategori *</label>
+            <v-text-field
+              v-model="localCategory.name"
+              placeholder="Contoh: Tabung Gas"
+              variant="outlined"
+              density="comfortable"
+              rounded="lg"
+              prepend-inner-icon="mdi-tag-outline"
+              hide-details="auto"
+              clearable
+              class="modern-field"
+            />
+          </v-col>
+
+          <v-col cols="12" sm="5">
+            <label class="field-label d-block mb-1">Prefix Kode *</label>
+            <v-text-field
+              v-model="localCategory.prefix"
+              placeholder="Contoh: GAS"
+              variant="outlined"
+              density="comfortable"
+              rounded="lg"
+              prepend-inner-icon="mdi-pound"
+              hide-details="auto"
+              clearable
+              class="modern-field"
+            />
+          </v-col>
+        </v-row>
+
+        <div class="d-flex justify-end ga-2 mt-4">
+          <v-btn
+            variant="text"
+            :color="isDark ? 'grey-lighten-1' : 'grey-darken-2'"
+            rounded="lg"
+            class="text-none"
+            :loading="loadingCancel"
+            @click="handleClose"
+          >
+            Tutup
+          </v-btn>
+          <v-btn
+            color="teal-darken-1"
+            variant="elevated"
+            rounded="lg"
+            prepend-icon="mdi-content-save-outline"
+            class="text-white text-none font-weight-bold px-5"
+            :loading="loadingSave"
+            :disabled="!localCategory.name?.trim() || !localCategory.prefix?.trim()"
+            @click="handleSave"
+          >
+            Simpan Kategori
+          </v-btn>
+        </div>
+      </v-card-text>
+
+      <v-divider />
 
       <!-- Search Bar -->
-      <v-toolbar flat class="category-search-toolbar" density="comfortable">
+      <div class="px-6 py-3 d-flex flex-wrap align-center justify-space-between ga-2 search-bar">
+        <span class="text-caption font-weight-semibold muted-text">
+          Daftar Kategori ({{ filteredItems.length }})
+        </span>
         <v-text-field
           :model-value="search"
           @update:model-value="$emit('update:search', $event)"
-          label="Search Categories"
-          variant="solo"
-          density="comfortable"
+          placeholder="Cari kategori..."
+          variant="outlined"
+          density="compact"
+          rounded="lg"
           prepend-inner-icon="mdi-magnify"
           clearable
           hide-details
-          class="search-field-category"
+          style="max-width: 240px;"
+          class="modern-field"
         />
-      </v-toolbar>
+      </div>
 
       <!-- Table -->
       <v-data-table-virtual
-        :headers="headers"
+        :headers="headers as any"
         :items="filteredItems"
-        class="modern-table-category"
-        :filter-keys="['name']"
+        :class="isDark ? 'modern-table-dark' : 'modern-table-light'"
         :loading="loading"
-        loading-text="Loading categories..."
+        loading-text="Memuat kategori..."
         density="comfortable"
+        fixed-header
+        height="270px"
         item-value="id"
         hover
       >
-      
+        <template #[`item.prefix`]="{ item }">
+          <v-chip size="x-small" variant="outlined" class="font-weight-bold">
+            {{ getRaw(item).prefix || '-' }}
+          </v-chip>
+        </template>
+
         <template #[`item.active_flag`]="{ item }">
           <v-chip
-            :color="item.active_flag ? '#00BCD4' : '#9E9E9E'" 
-            class="status-chip"
-            label
+            :color="isActive(getRaw(item).active_flag) ? 'teal-darken-1' : 'grey'"
+            variant="tonal"
             size="small"
+            class="font-weight-bold"
           >
-            {{ item.active_flag ? 'Active' : 'Inactive' }}
+            {{ isActive(getRaw(item).active_flag) ? 'Active' : 'Inactive' }}
           </v-chip>
         </template>
 
         <template #[`item.actions`]="{ item }">
-          <div class="action-buttons">
-            <v-tooltip text="Edit Category" location="top">
+          <div class="d-flex align-center justify-center ga-1">
+            <v-tooltip text="Edit Kategori" location="top">
               <template #activator="{ props }">
                 <v-btn
                   v-bind="props"
-                  icon
+                  icon="mdi-pencil-outline"
                   size="small"
-                  color="cyan-darken-1"
-                  variant="text"
-                  @click="$emit('updateCategory', item)"
-                >
-                  <v-icon size="22">mdi-pencil-outline</v-icon>
-                </v-btn>
+                  variant="tonal"
+                  color="teal"
+                  @click="$emit('updateCategory', getRaw(item))"
+                />
               </template>
             </v-tooltip>
-            
-            <v-tooltip :text="item.active_flag ? 'Deactivate Category' : 'Activate Category'" location="top">
+
+            <v-tooltip
+              :text="isActive(getRaw(item).active_flag) ? 'Nonaktifkan Kategori' : 'Aktifkan Kategori'"
+              location="top"
+            >
               <template #activator="{ props }">
                 <v-btn
                   v-bind="props"
-                  icon
+                  :icon="isActive(getRaw(item).active_flag) ? 'mdi-toggle-switch-off-outline' : 'mdi-toggle-switch-outline'"
                   size="small"
-                  variant="text"
-                  color="red-darken-2"
-                  @click="$emit('deactivate', item)"
-                >
-                  <v-icon size="22">{{ item.active_flag ? 'mdi-toggle-switch-off-outline' : 'mdi-toggle-switch-outline' }}</v-icon>
-                </v-btn>
+                  variant="tonal"
+                  color="amber-darken-2"
+                  @click="$emit('deactivate', getRaw(item))"
+                />
               </template>
             </v-tooltip>
           </div>
@@ -131,11 +181,12 @@
 
 <script setup lang="ts">
 import { ref, watch, reactive, computed } from 'vue';
+import { useTheme } from 'vuetify';
 import type { CategoryItem, HeaderCategory } from '@/types/MasterItem';
 
-/* ======================================================*
- * PROPS                                                  *
- * ======================================================*/
+const theme = useTheme();
+const isDark = computed(() => theme.global.current.value.dark);
+
 const props = defineProps<{
   dialog: boolean;
   newCategory: Partial<CategoryItem>;
@@ -147,9 +198,6 @@ const props = defineProps<{
   loadingCancel: boolean;
 }>();
 
-/* ======================================================*
- * EMITS                                                  *
- * ======================================================*/
 const emit = defineEmits<{
   (e: 'close'): void;
   (e: 'submit', item: Partial<CategoryItem>): void;
@@ -159,28 +207,43 @@ const emit = defineEmits<{
   (e: 'update:search', search: string): void;
 }>();
 
-/* ======================================================*
- * STATE — DIALOG                                         *
- * ======================================================*/
 const localDialog = ref<boolean>(props.dialog);
-
-/* ======================================================*
- * STATE — CATEGORY                                       *
- * ======================================================*/
 const localCategory = reactive<Partial<CategoryItem>>({});
 
 const defaultCategory: Partial<CategoryItem> = {
   id: 0,
   name: '',
+  prefix: '',
   active_flag: 'Y',
   inactive_date: '',
 };
 
-/* ======================================================*
- * WATCHERS                                               *
- * ======================================================*/
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const getRaw = (item: any): CategoryItem => (item?.raw ? item.raw : item);
 
-// Sync dialog state with parent
+const isActive = (val: unknown): boolean =>
+  val === true || val === 'Y' || val === 'y' || val === 1 || val === '1';
+
+const filteredItems = computed(() => {
+  const q = (props.search || '').toLowerCase().trim();
+  if (!q) return props.categories;
+  return props.categories.filter(
+    (c) =>
+      c.name?.toLowerCase().includes(q) ||
+      c.prefix?.toLowerCase().includes(q)
+  );
+});
+
+const handleSave = () => {
+  emit('submit', { ...localCategory });
+  Object.assign(localCategory, defaultCategory);
+};
+
+const handleClose = () => {
+  Object.assign(localCategory, defaultCategory);
+  emit('close');
+};
+
 watch(
   () => props.dialog,
   (val) => {
@@ -189,129 +252,116 @@ watch(
   }
 );
 
-// Fill localCategory when dialog opens & newCategory changes
 watch(
   () => props.newCategory,
   (newVal) => {
     if (localDialog.value && newVal) {
-      Object.assign(localCategory, newVal);
+      Object.assign(localCategory, defaultCategory, newVal);
     }
   },
-  { immediate: true }
+  { immediate: true, deep: true }
 );
-
-/* ======================================================*
- * COMPUTED                                               *
- * ======================================================*/
-const filteredItems = computed(() => {
-  if (!props.search) return props.categories;
-
-  const keyword = props.search.toLowerCase();
-  return props.categories.filter(item =>
-    item.name?.toLowerCase().includes(keyword)
-  );
-});
-
-/* ======================================================*
- * METHODS — ACTION HANDLERS                               *
- * ======================================================*/
-const handleClose = () => {
-  emit('update:dialog', false);
-  emit('close'); // Let parent clear state
-  Object.assign(localCategory, defaultCategory);
-};
-
-const handleSave = () => {
-  emit('submit', localCategory);
-  // Object.assign(localCategory, defaultCategory);
-};
 </script>
 
-
 <style scoped>
-.dialog-card {
-  box-shadow: 0 10px 30px -5px rgba(0,0,0,0.2) !important;
-  background: #f9f9f9;
+.surface-card {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0;
+}
+
+.surface-card.is-dark {
+  background-color: #1e1e24 !important;
+  color: #f4f4f5 !important;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.65) !important;
 }
 
 .dialog-header {
-  background: linear-gradient(to right, #00BCD4, #4DD0E1); /* Cyan shades */
-  color: white;
-  padding: 16px 24px;
-  display: flex;
-  align-items: center;
+  background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
 }
 
-.form-field {
-  margin-bottom: 12px;
+.is-dark .dialog-header {
+  background: linear-gradient(135deg, #0f766e 0%, #059669 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.dialog-actions {
-  padding: 16px 24px;
-  background-color: #f1f1f1;
-  border-top: 1px solid #e0e0e0;
-  justify-content: flex-end;
+.search-bar {
+  background-color: #f8fafc;
 }
 
-.cancel-btn {
-  color: #555;
-  margin-right: 8px;
+.is-dark .search-bar {
+  background-color: #18181d;
 }
 
-.save-btn {
-  background-color: #1e88e5;
-  color: white;
-  font-weight: 500;
+.muted-text {
+  color: #64748b;
 }
 
-.category-search-toolbar {
-  background-color: rgba(0, 188, 212, 0.1) !important; /* Light cyan background */
-  border-bottom: 1px solid #bbdefb;
-  padding: 8px 24px;
+.is-dark .muted-text {
+  color: #a1a1aa;
 }
 
-.search-field-category {
-  background-color: rgba(255, 255, 255, 0.7);
-  border-radius: 8px;
+.field-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
 }
 
-.modern-table-category {
-  border-radius: 0 0 16px 16px; /* Rounded bottom corners */
-  overflow: hidden;
-  box-shadow: none; /* Remove shadow as it's on the card */
-  border: none;
+.is-dark .field-label {
+  color: #d4d4d8;
 }
 
-.modern-table-category .table-header {
-  background-color: #f5f5f5; /* Light grey background */
-  color: #333; /* Darker text for contrast */
-  font-size: 0.8rem;
+.is-dark :deep(.modern-field .v-field) {
+  background-color: #141418;
 }
 
-.modern-table-category .status-chip {
-  color: white;
-  font-weight: bold;
-  border-radius: 6px;
+.is-dark :deep(.modern-field .v-field__outline) {
+  color: rgba(255, 255, 255, 0.16);
 }
 
-.modern-table-category .action-buttons .v-btn {
-  color: #757575; /* Grey for actions */
-  transition: color 0.2s ease, transform 0.2s ease;
+.is-dark :deep(.modern-field .v-field__input),
+.is-dark :deep(.modern-field .v-icon) {
+  color: #f4f4f5 !important;
 }
 
-.modern-table-category .action-buttons .v-btn:hover {
-  color: #00ACC1; /* Cyan on hover */
-  transform: scale(1.1);
+.modern-table-light {
+  background-color: #ffffff !important;
 }
 
-.modern-table-category .v-data-table-virtual__tr:hover {
-  background-color: #f9f9f9 !important;
-}
-
-.modern-table-category thead th {
+.modern-table-light :deep(thead th) {
+  background-color: #f8fafc !important;
+  color: #475569 !important;
+  font-weight: 700 !important;
+  font-size: 0.76rem;
   text-transform: uppercase;
-  font-weight: bold;
-  padding: 12px 16px;
 }
 
+.modern-table-dark {
+  background-color: #18181d !important;
+  color: #f4f4f5 !important;
+}
+
+.modern-table-dark :deep(.v-table__wrapper) {
+  background-color: #18181d !important;
+}
+
+.modern-table-dark :deep(thead th) {
+  background-color: #121214 !important;
+  color: #d4d4d8 !important;
+  font-weight: 700 !important;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+
+.modern-table-dark :deep(td) {
+  background-color: transparent !important;
+  color: #f4f4f5 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+.modern-table-dark :deep(tbody tr:hover td) {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+}
 </style>

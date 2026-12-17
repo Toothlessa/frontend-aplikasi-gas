@@ -28,7 +28,7 @@
             >
               Muat Ulang
             </v-btn>
-            <v-btn
+            <!-- <v-btn
               variant="flat"
               color="white"
               class="font-weight-bold text-cyan-darken-3"
@@ -37,7 +37,7 @@
               @click="openCreateDialog"
             >
               Tambah Titip Tabung
-            </v-btn>
+            </v-btn> -->
           </v-col>
         </v-row>
       </v-sheet>
@@ -1032,7 +1032,7 @@ const {
   fetchRingkasan,
   fetchDropdownOptions,
   refreshAll,
-  openCreateDialog,
+  //openCreateDialog,
   openEditDialog,
   openDetailDialog,
   openPengambilanDialog,

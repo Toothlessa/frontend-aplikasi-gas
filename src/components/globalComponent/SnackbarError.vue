@@ -3,7 +3,7 @@
     v-model="model"
     :timeout="timeout"
     location="top right"
-    color="red-darken-3"
+    :color="color"
     elevation="24"
     rounded="lg"
     multi-line
@@ -11,7 +11,7 @@
     <div class="d-flex align-center">
       <v-icon size="22" class="mr-3">mdi-alert-circle-outline</v-icon>
       <div>
-        <div class="font-weight-medium">Error Occurred</div>
+        <div class="font-weight-medium">{{ title }}</div>
         <ul class="text-caption mt-1 pl-1">
           <li v-for="(e, i) in messages" :key="i">{{ e }}</li>
         </ul>
@@ -31,11 +31,16 @@ import { computed } from 'vue';
 /* -----------------------------------------------------*
  * PROPS                                                *
  * ---------------------------------------------------- */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   modelValue: boolean;
   messages: string[];
   timeout?: number;
-}>();
+  title?: string;
+  color?: string;
+}>(), {
+  title: 'Error Occurred',
+  color: 'red-darken-3',
+});
 
 /* -----------------------------------------------------*
  * EMITS                                                *

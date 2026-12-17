@@ -322,28 +322,31 @@ onMounted(loadData);
   background-color: #fff1f2 !important;
 }
 
+.modern-table-dark {
+  background-color: #18181d !important;
+  color: #f4f4f5 !important;
+}
+
 .modern-table-dark :deep(.v-table__wrapper) {
-  background-color: transparent !important;
+  background-color: #18181d !important;
 }
-.modern-table-dark :deep(thead) {
-  background-color: rgba(255, 255, 255, 0.04);
-}
-.modern-table-dark :deep(th) {
-  color: #cbd5e1 !important;
-  font-weight: 600 !important;
-  font-size: 0.75rem;
+
+.modern-table-dark :deep(thead th) {
+  background-color: #121214 !important;
+  color: #d4d4d8 !important;
+  font-weight: 700 !important;
+  font-size: 0.76rem;
   text-transform: uppercase;
-  letter-spacing: 0.4px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-  padding: 10px 12px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
 }
+
 .modern-table-dark :deep(td) {
-  color: #f1f5f9 !important;
-  padding: 10px 12px !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
   background-color: transparent !important;
+  color: #f4f4f5 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
 }
+
 .modern-table-dark :deep(tbody tr:hover td) {
-  background-color: rgba(244, 63, 94, 0.12) !important;
+  background-color: rgba(255, 255, 255, 0.04) !important;
 }
 </style>

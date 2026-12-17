@@ -86,6 +86,19 @@ implementasi.
   `message`, lalu memetakan lewat kelas `src/utils/Validation.ts`.
 - `src/composables/useGlobal.ts` menyediakan `validationError`, `validationErrorMessages`, dan
   `validationShowError` yang dipakai `SnackbarError`.
+- `src/utils/globalErrorNotifier.ts` menangani `429` secara global: membaca `message` backend,
+  `retry_after`/`Retry-After`, memakai fallback 60 detik, dan membatasi notifikasi berulang dengan
+  cooldown 3 detik.
+- `AxiosInstance` menyimpan payload `{ message, retryAfter, timestamp }` dengan key sessionStorage
+  `rate_limit_error`, menandai `error.isRateLimitHandled`, lalu mengarahkan ke route
+  `/too-many-requests` tanpa menimpa `error.response`.
+- `src/views/TooManyRequests.vue` menampilkan `message` backend dan hitung mundur dari `retry_after`;
+  route-nya memakai `auth: false` agar navigation guard tidak menembak API user.
+- `AxiosInstance` tetap `Promise.reject(error)` agar state loading lokal berhenti lewat `finally`.
+  Metadata `429` dipertahankan oleh `ErrorHandler` dan parser service; `useGlobal.validationError`
+  mengarahkannya ke notifier global agar tidak muncul snackbar ganda.
+- `src/main.ts` mencegah overlay `unhandledrejection` untuk `429` yang sudah ditangani tanpa mengubah
+  alur `finally` pemanggil.
 - `SnackbarSuccess` dipakai untuk notifikasi sukses berbasis flag `hasSaved`.
 
 ### Pemetaan DTO/types

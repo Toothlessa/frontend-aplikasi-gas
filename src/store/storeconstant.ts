@@ -1,6 +1,6 @@
-  /*-----------------------------------------------------*
-   * GLOBAL STORECONSTANT                                *
-   * ----------------------------------------------------*/
+/*-----------------------------------------------------*
+ * GLOBAL STORECONSTANT                                *
+ * ----------------------------------------------------*/
 /*mutations*/
 export const SET_LOADING = '[mutations] set loading data succesfully load for tables'
 export const SET_LOADING_ONE = '[mutations] set loading data one succesfully load for tables'
@@ -73,12 +73,14 @@ export const LOAD_ASSET = '[actions] load data asset'
 export const DEACTIVE_ASSET = '[actions] deactivate asset'
 export const CREATE_OWNER = '[actions] create owner'
 export const LOAD_OWNER = '[actions] load owner'
+export const LOAD_ACTIVE_OWNER = '[actions] load active owner'
 export const DEACTIVE_OWNER = '[actions] deactivate owner'
 export const LOAD_ASSET_DETAILS_BY_SUMMARY = '[actions] load asset details by summary'
 /* getters */
 /* mutations */
 export const SET_DATA_ASSET = '[mutations] set all data asset'
 export const SET_DATA_OWNER = '[mutations] set data owner'
+export const SET_DATA_ACTIVE_OWNER = '[mutations] set data active owner'
 export const SET_DATA_ASSET_DETAIL = '[mutations] set data asset detail'
 export const RESET_DETAIL_ASSET = '[mutations] reset detail asset'
 
@@ -104,6 +106,7 @@ export const RESET_DETAIL_STOCK = '[mutations] reset detail stock'
  * ----------------------------------------------------*/
 /* actions */
 export const CREATE_TRANSACTION = '[actions] create data transaction'
+export const VOID_TRANSACTION = '[actions] void data transaction'
 export const SET_LAST_WARNINGS = '[mutations] set last transaction warnings'
 export const LOAD_TRANSACTION_BY_DATE = '[actions] load data transaction with parameter date'
 export const LOAD_OUTSTANDING_TRANSACTION = '[actions] load outstanding transaction data'
@@ -136,7 +139,9 @@ export const LOAD_RECEIVABLES = '[actions] load receivables'
 export const LOAD_OUTSTANDING_RECEIVABLES = '[actions] load outstanding receivables'
 export const LOAD_RECEIVABLE_SUMMARY = '[actions] load receivable summary'
 export const LOAD_RECEIVABLE_DETAIL = '[actions] load receivable detail'
+export const CREATE_MANUAL_RECEIVABLE = '[actions] create manual receivable'
 export const ADD_RECEIVABLE_PAYMENT = '[actions] add receivable payment'
+export const VOID_RECEIVABLE = '[actions] void receivable'
 /* mutations */
 export const SET_RECEIVABLES = '[mutations] set receivables'
 export const SET_OUTSTANDING_RECEIVABLES = '[mutations] set outstanding receivables'
@@ -145,6 +150,10 @@ export const SET_SELECTED_RECEIVABLE = '[mutations] set selected receivable'
 export const SET_LOADING_RECEIVABLE = '[mutations] set loading receivable'
 export const SET_LOADING_RECEIVABLE_SUMMARY = '[mutations] set loading receivable summary'
 export const SET_LOADING_RECEIVABLE_PAYMENT = '[mutations] set loading receivable payment'
+export const SET_LOADING_RECEIVABLE_VOID = '[mutations] set loading receivable void'
+export const SET_LOADING_RECEIVABLE_CREATE = '[mutations] set loading receivable create'
+export const SET_HASVOIDED = '[mutations] set receivable has voided'
+export const SET_HAS_CREATED_RECEIVABLE = '[mutations] set receivable has created'
 
 /*-----------------------------------------------------*
  * PAYMENT METHOD                                      *

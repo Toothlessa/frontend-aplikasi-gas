@@ -1,8 +1,8 @@
 <template>
   <div class="receivable-page" :class="{ 'receivable-page--dark': isDark }">
-    <v-container class="receivable-container">
-      <!-- ========== HEADER ========== -->
-      <v-sheet class="page-header" elevation="3" rounded="xl">
+  <v-container fluid class="receivable-container px-4 px-md-6">
+    <!-- ========== HEADER ========== -->
+    <v-sheet class="page-header" elevation="3" rounded="xl">
         <v-row align="center" class="pa-4" no-gutters>
           <v-col cols="auto" class="mr-4">
             <v-avatar color="white" size="56" class="header-avatar">
@@ -18,6 +18,17 @@
           </v-col>
 
           <v-col cols="auto" class="d-none d-sm-flex align-center">
+            <v-btn
+              v-if="isAdmin"
+              variant="flat"
+              color="white"
+              class="font-weight-medium text-indigo-darken-3 mr-2"
+              prepend-icon="mdi-playlist-plus"
+              rounded="lg"
+              @click="openManualDialog"
+            >
+              Manual Invoice
+            </v-btn>
             <v-btn
               variant="flat"
               color="white"
@@ -259,6 +270,14 @@
               </div>
             </template>
 
+            <!-- TRX Number -->
+            <template #[`item.trx_number`]="{ item }">
+              <span v-if="item.trx_number" class="font-weight-medium text-mono">
+                {{ item.trx_number }}
+              </span>
+              <span v-else class="text-medium-emphasis">-</span>
+            </template>
+
             <!-- Customer -->
             <template #[`item.customer`]="{ item }">
               <div>
@@ -338,7 +357,7 @@
 
                 <!-- Payment Button -->
                 <v-tooltip
-                  v-if="item.remaining_amount > 0"
+                  v-if="!isVoidReceivable(item) && item.remaining_amount > 0"
                   text="Catat Pembayaran / Cicilan"
                   location="top"
                 >
@@ -354,6 +373,32 @@
                     />
                   </template>
                 </v-tooltip>
+
+                <!-- Void Button -->
+                <v-tooltip
+                  v-if="canVoidReceivable(item)"
+                  text="Void Piutang & Transaksi"
+                  location="top"
+                >
+                  <template #activator="{ props }">
+                    <v-btn
+                      v-bind="props"
+                      icon="mdi-cancel"
+                      size="small"
+                      variant="text"
+                      color="error"
+                      class="ml-1"
+                      @click="openVoidDialog(item)"
+                    />
+                  </template>
+                </v-tooltip>
+
+                <span
+                  v-if="isVoidReceivable(item)"
+                  class="text-caption text-medium-emphasis ml-1"
+                >
+                  -
+                </span>
               </div>
             </template>
 
@@ -526,6 +571,91 @@
         </v-card>
       </v-dialog>
 
+      <!-- ========== DIALOG: VOID PIUTANG ========== -->
+      <v-dialog v-model="dialogVoid" max-width="520px" persistent>
+        <v-card class="surface-card detail-dialog" :class="{ 'is-dark': isDark }" rounded="xl" elevation="0">
+          <div class="dialog-header bg-error">
+            <v-icon start size="22">mdi-cancel</v-icon>
+            <div>
+              <div class="text-h6 font-weight-bold">Void Piutang</div>
+              <div class="text-caption text-white-50">Batalkan piutang beserta dokumen terkait</div>
+            </div>
+          </div>
+
+          <v-card-text class="pa-5">
+            <v-alert
+              v-if="isVoidFromTransaction"
+              type="warning"
+              variant="tonal"
+              density="compact"
+              rounded="lg"
+              class="mb-3"
+            >
+              Piutang <strong>{{ voidTarget?.invoice_number }}</strong>
+              (transaksi <strong>{{ voidTarget?.trx_number || '-' }}</strong>)
+              akan di-void. Transaksi induk, sisa pengiriman, dan sisa titip tabung terkait
+              akan otomatis dibatalkan. <strong>Stok gudang tidak berubah otomatis</strong>;
+              lakukan Stock Adjustment manual bila diperlukan.
+            </v-alert>
+            <v-alert
+              v-else
+              type="warning"
+              variant="tonal"
+              density="compact"
+              rounded="lg"
+              class="mb-3"
+            >
+              Piutang manual <strong>{{ voidTarget?.invoice_number }}</strong> akan di-void.
+              Hanya piutang manual ini yang dibatalkan;
+              <strong>transaksi penjualan dan stok gudang tidak berubah</strong>.
+            </v-alert>
+
+            <v-alert
+              v-if="voidPaidAmount > 0"
+              type="error"
+              variant="tonal"
+              density="compact"
+              rounded="lg"
+              class="mb-3"
+            >
+              Tagihan ini sudah memiliki pembayaran masuk sebesar
+              <strong>{{ formatPrice(voidPaidAmount) }}</strong>. Setelah di-void, lakukan
+              pengembalian dana (refund) atau penyesuaian kas secara manual.
+            </v-alert>
+
+            <v-textarea
+              v-model="voidReason"
+              label="Alasan void (opsional)"
+              placeholder="Misal: piutang salah input, transaksi batal, dll."
+              rows="2"
+              variant="outlined"
+              density="comfortable"
+              rounded="lg"
+              hide-details
+            />
+          </v-card-text>
+
+          <v-divider />
+          <v-card-actions class="pa-4">
+            <v-spacer />
+            <v-btn variant="text" rounded="lg" :disabled="loadingVoid" @click="closeVoidDialog">
+              Batal
+            </v-btn>
+            <v-btn
+              color="error"
+              variant="flat"
+              class="text-white font-weight-bold"
+              rounded="lg"
+              prepend-icon="mdi-cancel"
+              :loading="loadingVoid"
+              @click="onSubmitVoid"
+            >
+              Void Piutang
+            </v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
+
       <!-- ========== DIALOG: CATAT PEMBAYARAN ========== -->
       <v-dialog v-model="dialogPayment" max-width="500px" persistent>
         <v-card class="surface-card detail-dialog" :class="{ 'is-dark': isDark }" rounded="xl" elevation="0">
@@ -619,9 +749,27 @@
         </v-card>
       </v-dialog>
 
+      <!-- ========== DIALOG: INPUT PIUTANG MANUAL / SALDO AWAL ========== -->
+      <DialogManualReceivable
+        :dialog="dialogManual"
+        :loading="loadingCreate"
+        :form="manualForm"
+        :customers="customerOptions"
+        :payment-methods="activePaymentMethods"
+        :master-items="masterItemOptions"
+        @close="closeManualDialog"
+        @submit="onSubmitManual"
+      />
+
       <!-- Feedback Snackbars -->
       <SnackbarError v-model="validationShowError" :messages="validationErrorMessages" :timeout="2500" />
       <SnackbarSuccess v-model="hasSaved" message="Pembayaran piutang berhasil dicatat!" :timeout="2500" />
+      <SnackbarSuccess v-model="hasCreated" message="Piutang manual berhasil disimpan!" :timeout="3000" />
+      <SnackbarSuccess
+        v-model="hasVoided"
+        message="Transaksi dan piutang berhasil di-void. Silakan lakukan Stock Adjustment manual bila diperlukan."
+        :timeout="5000"
+      />
     </v-container>
   </div>
 </template>
@@ -633,7 +781,10 @@ import { useGlobal } from '@/composables/useGlobal';
 import { useReceivable } from '@/composables/useReceivable';
 import { useCustomer } from '@/composables/useCustomer';
 import { usePaymentMethod } from '@/composables/usePaymentMethod';
+import { useMasterItem } from '@/composables/useMasterItem';
+import { useAuth } from '@/composables/useAuth';
 import { SnackbarError, SnackbarSuccess } from '@/components/globalComponent';
+import DialogManualReceivable from '@/components/receivable/DialogManualReceivable.vue';
 
 /* ------------------------------------------------------*
  * THEME & ACCENTS                                       *
@@ -658,7 +809,12 @@ const {
   selectedCustomerId,
   dialogDetail,
   dialogPayment,
+  dialogVoid,
+  dialogManual,
+  voidTarget,
+  voidReason,
   paymentForm,
+  manualForm,
   activeReceivable,
   receivables,
   summary,
@@ -667,7 +823,11 @@ const {
   loading,
   loadingSummary,
   loadingPayment,
+  loadingVoid,
+  loadingCreate,
   hasSaved,
+  hasVoided,
+  hasCreated,
   getStatusColor,
   getStatusText,
   getStatusIcon,
@@ -677,10 +837,19 @@ const {
   openDetail,
   openPayment,
   submitPayment,
+  openVoidDialog,
+  closeVoidDialog,
+  submitVoid,
+  openManualDialog,
+  closeManualDialog,
+  submitManual,
 } = useReceivable();
 
-const { customers, loadCustomers } = useCustomer();
+const { isAdmin } = useAuth();
+
+const { customers, loadCustomerData } = useCustomer();
 const { activePaymentMethods, loadActivePaymentMethods } = usePaymentMethod();
+const { mItems, loadMasterItem } = useMasterItem();
 
 /* ------------------------------------------------------*
  * SELECT & FILTER OPTIONS                               *
@@ -733,6 +902,15 @@ const customerOptions = computed(() => {
   }));
 });
 
+const masterItemOptions = computed(() =>
+  mItems.value.map((item) => ({
+    id: item.id,
+    item_name: item.item_name,
+    item_code: item.item_code,
+    selling_price: item.selling_price,
+  }))
+);
+
 const itemDetails = computed(() => {
   if (!activeReceivable.value) return [];
   return activeReceivable.value.items || activeReceivable.value.receivable_items || [];
@@ -741,6 +919,24 @@ const itemDetails = computed(() => {
 const paymentHistory = computed(() => {
   if (!activeReceivable.value) return [];
   return activeReceivable.value.payments || activeReceivable.value.receivable_payment || [];
+});
+
+const isVoidReceivable = (item?: { status?: string } | null) =>
+  String(item?.status || '').toUpperCase() === 'VOID';
+
+const canVoidReceivable = (item: { status?: string; remaining_amount?: number }) => {
+  const status = String(item.status || '').toUpperCase();
+  return isAdmin.value && status !== 'PAID' && status !== 'VOID';
+};
+
+const isVoidFromTransaction = computed(
+  () => String(voidTarget.value?.source_type || '').toLowerCase() === 'transaction'
+);
+
+const voidPaidAmount = computed(() => {
+  const target = voidTarget.value;
+  if (!target) return 0;
+  return Number(target.paid_amount || 0);
 });
 
 /* ------------------------------------------------------*
@@ -780,13 +976,26 @@ const onConfirmPayment = () =>
     await submitPayment();
   });
 
+const onSubmitVoid = () =>
+  runSafely(async () => {
+    await submitVoid();
+    closeVoidDialog();
+  });
+
+// Di src/components/receivable/Receivable.vue
+const onSubmitManual = (payload: Parameters<typeof submitManual>[0]) =>
+  runSafely(async () => {
+    await submitManual(payload);
+  });
+
 /* ------------------------------------------------------*
  * LIFECYCLE                                             *
  * ----------------------------------------------------- */
 onMounted(() => {
   refreshData();
-  runSafely(loadCustomers);
+  runSafely(loadCustomerData);
   runSafely(loadActivePaymentMethods);
+  runSafely(loadMasterItem);
 });
 </script>
 
@@ -844,7 +1053,8 @@ onMounted(() => {
 }
 
 .receivable-container {
-  max-width: 1250px;
+  max-width: 100% !important;
+  width: 100%;
 }
 
 /* ======================================================

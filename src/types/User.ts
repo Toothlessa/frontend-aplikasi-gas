@@ -18,8 +18,8 @@ export interface User {
 }
 
 export interface CreateUserPayload {
-  name: string,
-  email: string,
+  username: string,
+  email?: string,
   password: string,
   role: UserRole,
 }

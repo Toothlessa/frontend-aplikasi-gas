@@ -57,14 +57,30 @@ export const TransactionService = {
                 transaction.paid_amount = transaction.total;
             }
 
-            if (!transaction.id && !transaction.fulfillment_type) {
-                transaction.fulfillment_type = 'STANDARD';
+            const payload: Record<string, unknown> = { ...transaction };
+
+            if (transaction.id) {
+                delete payload.fulfillment_type;
+            } else if (!payload.fulfillment_type) {
+                payload.fulfillment_type = 'STANDARD';
             }
 
             const response = transaction.id
-                ? await TransactionApi.updateTransaction(transaction.id, transaction)
-                : await TransactionApi.createTransaction(transaction);
+                ? await TransactionApi.updateTransaction(transaction.id, payload as unknown as Transaction)
+                : await TransactionApi.createTransaction(payload as unknown as Transaction);
 
+            return normalizeWarnings(response.data?.warnings);
+        } catch (e) {
+            throw errorHandler.parseError(e,
+                Validations.getErrorMessageCodeFromTransaction,
+                FALLBACK_MESSAGE
+            );
+        }
+    },
+
+    async voidTransaction(id: number, reason?: string | null): Promise<TransactionWarning[]> {
+        try {
+            const response = await TransactionApi.voidTransaction(id, { reason: reason ?? null });
             return normalizeWarnings(response.data?.warnings);
         } catch (e) {
             throw errorHandler.parseError(e,

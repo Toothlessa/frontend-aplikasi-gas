@@ -9,6 +9,15 @@ import {
   loadFonts
 } from './plugins/webfontloader'
 import { AUTO_LOGIN_ACTION } from './store/storeconstant'
+import { isRateLimitError } from './utils/globalErrorNotifier'
+
+window.addEventListener('unhandledrejection', (event) => {
+  const reason = event.reason as { isRateLimitHandled?: boolean } | null
+
+  if (reason?.isRateLimitHandled || isRateLimitError(reason)) {
+    event.preventDefault()
+  }
+})
 
 loadFonts()
 

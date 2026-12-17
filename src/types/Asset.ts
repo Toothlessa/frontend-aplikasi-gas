@@ -1,6 +1,7 @@
 export interface AssetState {
   assets: Asset[];
   owners: Owner[];
+  activeOwners: Owner[];
   assetDetails: Asset[];
   headerAsset: HeaderAsset[];
   headerAssetDetail: HeaderAsset[];

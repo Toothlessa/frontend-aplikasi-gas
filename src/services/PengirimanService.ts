@@ -1,4 +1,5 @@
 import AxiosInstance from '@/api/AxiosInstance';
+import { buildRateLimitMessage, markRateLimitError } from '@/utils/globalErrorNotifier';
 import type {
     Pengiriman,
     PengirimanFieldErrors,
@@ -40,6 +41,16 @@ function parsePengirimanError(error: unknown): PengirimanServiceError {
     const axiosError = error as AxiosErrorLike;
     const status = axiosError?.response?.status;
     const data = axiosError?.response?.data;
+
+    if (status === 429) {
+        return markRateLimitError(
+            new PengirimanServiceError(
+                data?.message || buildRateLimitMessage(error),
+                429
+            ),
+            error
+        );
+    }
 
     if (status === 422) {
         return new PengirimanServiceError(

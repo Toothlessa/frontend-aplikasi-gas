@@ -3,7 +3,8 @@ import {
   CREATE_TRANSACTION,
   LOAD_LAST_30_DAYS_TRANSACTION,
   LOAD_OUTSTANDING_TRANSACTION,
-  LOAD_TRANSACTION_BY_DATE
+  LOAD_TRANSACTION_BY_DATE,
+  VOID_TRANSACTION
 } from "@/store/storeconstant";
 import {
   headerOutstanding,
@@ -27,6 +28,10 @@ export function useTransaction() {
   const DialogDate = ref(false);
   const DialogUpdate = ref(false);
   const DialogUpdateDescription = ref(false);
+  const DialogVoid = ref(false);
+  const voidTarget = ref<Transaction | null>(null);
+  const voidReason = ref('');
+  const loadingVoid = ref(false);
 
   // UI State
   const isEditAmt = ref(false);
@@ -153,9 +158,9 @@ export function useTransaction() {
   };
 
   const fulfillmentOptions = [
-    { label: 'Ambil Langsung', value: 'STANDARD' as FulfillmentType, icon: 'mdi-store-check-outline', color: 'teal-darken-2' },
-    { label: 'Kirim (Rp 20.000)', value: 'KIRIM' as FulfillmentType, icon: 'mdi-truck-delivery-outline', color: 'indigo-darken-2' },
-    { label: 'Titip Tabung', value: 'TITIP' as FulfillmentType, icon: 'mdi-gas-cylinder', color: 'orange-darken-3' },
+    { label: 'Ambil', value: 'STANDARD' as FulfillmentType, icon: 'mdi-store-check-outline', color: 'teal-darken-2' },
+    { label: 'Titip', value: 'TITIP' as FulfillmentType, icon: 'mdi-gas-cylinder', color: 'orange-darken-3' },
+    { label: 'Kirim', value: 'KIRIM' as FulfillmentType, icon: 'mdi-truck-delivery-outline', color: 'indigo-darken-2' },
   ];
 
   const onFulfillmentTypeChange = (type: FulfillmentType) => {
@@ -247,7 +252,14 @@ export function useTransaction() {
     return false;
   };
 
+  const isVoidTransaction = (item?: Transaction | null): boolean =>
+    String(item?.status ?? '').toUpperCase() === 'VOID';
+
   const editTransaction = (item: Transaction) => {
+    if (isVoidTransaction(item)) {
+      return;
+    }
+
     console.log("ITEM DATA:", item);
     editedIndex.value = transactions.value.findIndex(t => t.id === item.id);
     const isPartial = isPartialPayment(item);
@@ -292,6 +304,38 @@ export function useTransaction() {
       resetTransactionUpdate();
       editedIndex.value = -1;
     }, 300);
+  };
+
+  const openVoidDialog = (item: Transaction) => {
+    if (isVoidTransaction(item)) {
+      return;
+    }
+
+    voidTarget.value = item;
+    voidReason.value = item.description ?? '';
+    DialogVoid.value = true;
+  };
+
+  const closeVoidDialog = () => {
+    DialogVoid.value = false;
+    setTimeout(() => {
+      voidTarget.value = null;
+      voidReason.value = '';
+    }, 300);
+  };
+
+  const submitVoid = async () => {
+    if (!voidTarget.value?.id) return;
+
+    loadingVoid.value = true;
+    try {
+      return await store.dispatch(`transaction/${VOID_TRANSACTION}`, {
+        id: voidTarget.value.id,
+        reason: voidReason.value || null,
+      });
+    } finally {
+      loadingVoid.value = false;
+    }
   };
 
   const checkIsSend = () => {
@@ -370,6 +414,10 @@ export function useTransaction() {
     DialogDate,
     DialogUpdate,
     DialogUpdateDescription,
+    DialogVoid,
+    voidTarget,
+    voidReason,
+    loadingVoid,
 
     // state
     search,
@@ -413,6 +461,7 @@ export function useTransaction() {
     getColorByDescription,
     getDateOptions,
     isPartialPayment,
+    isVoidTransaction,
 
     resetTransactionData,
     resetTransactionUpdate,
@@ -422,6 +471,9 @@ export function useTransaction() {
     updateDescriptionTransaction,
     editTransaction,
     close,
+    openVoidDialog,
+    closeVoidDialog,
+    submitVoid,
     checkIsSend,
     getTransactionByDate,
     fetchOustandingTransaction,

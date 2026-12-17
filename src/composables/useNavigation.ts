@@ -22,7 +22,7 @@ export function useNavigation() {
   const savedTheme = localStorage.getItem('theme');
   const isAdmin = computed(() => store.getters[`auth/${IS_ADMIN_GETTER}`]);
 
-  const rail = ref(false);
+  //const rail = ref(false);
   const drawer = ref<boolean>(false);
 
   type DrawerLocation = "left" | "right" | "start" | "end" | "top" | "bottom";
@@ -33,12 +33,25 @@ export function useNavigation() {
    * LOCAL FUNCTIONS                                     *
    * ----------------------------------------------------*/
   const pages = [
+
     { icon: 'mdi-basket-fill', text: 'Stock', to: '/stock' },
     //{ icon: 'mdi-gas-cylinder', text: 'Titip Tabung', to: '/titip-tabung' },
     //{ icon: 'mdi-cash', text: 'Debt', to: '/debt' },
     //{ icon: 'mdi-cash-multiple', text: 'Receivable', to: '/receivable' },
     { icon: 'mdi-account-group', text: 'User', to: '/users' },
   ];
+
+  // const pages = computed(() => {
+  //   const items = [
+  //     { icon: 'mdi-account-group', text: 'User', to: '/users' },
+  //   ];
+
+  //   if (isAdmin.value) {
+  //     items.unshift({ icon: 'mdi-basket-fill', text: 'Stock', to: '/stock' });
+  //   }
+
+  //   return items;
+  // });
 
   const transactionPageChild = [
     ['mdi-file-document-outline', 'Transactions', '/transaction'],
@@ -94,7 +107,7 @@ export function useNavigation() {
 
     search,
     drawer,
-    rail,
+    //rail,
     drawerLocation,
 
     appBarStyles,

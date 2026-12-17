@@ -1,244 +1,433 @@
 <template>
-  <v-container fluid
-    :class="isDark ? 'pa-4 dashboard-container-dark' : 'pa-4 dashboard-container-light'">
-    <v-toolbar flat color="transparent" class="mt-n2 mb-4">
-      <v-toolbar-title
-        :class="isDark ? 'text-h5 font-weight-bold text-white' : 'text-h5 font-weight-bold text-grey-darken-4'">
-        Dashboard Overview
-      </v-toolbar-title>
-      <v-spacer></v-spacer>
-    </v-toolbar>
+  <div class="dashboard-page" :class="{ 'is-dark': isDark }">
+    <v-container fluid class="py-6 px-4 px-md-6">
+      <!-- ================= TOP HEADER ================= -->
+      <div class="d-flex flex-wrap align-center justify-space-between ga-3 mb-6">
+        <div>
+          <div class="d-flex align-center ga-2 flex-wrap">
+            <h1 class="text-h5 font-weight-bold page-title">Dashboard Overview</h1>
+            <v-chip
+              size="x-small"
+              color="teal"
+              variant="tonal"
+              class="font-weight-bold status-pill"
+            >
+              <span class="pulse-dot mr-1.5" />
+              LIVE
+            </v-chip>
+          </div>
+          <p class="text-body-2 page-subtitle mt-1 mb-0">
+            Ringkasan stok tabung, performa penjualan, antrean kirim/titip, dan piutang aktif
+          </p>
+        </div>
 
-    <v-row class="mb-6">
-      <v-col cols="12" sm="6" md="3" v-for="(list, index) in lists" :key="index">
+        <div class="d-flex align-center ga-2 flex-wrap">
+          <v-chip
+            size="small"
+            variant="outlined"
+            class="date-chip font-weight-medium"
+            prepend-icon="mdi-calendar-blank-outline"
+          >
+            {{ currentDateLabel }}
+          </v-chip>
 
-        <!-- LOADING -->
-        <template v-if="loading">
-          <v-card class="rounded-xl pa-4" :class="isDark ? 'dashboard-metric-card-dark' : 'dashboard-metric-card'">
+          <v-btn
+            variant="tonal"
+            color="teal"
+            size="small"
+            rounded="lg"
+            prepend-icon="mdi-refresh"
+            class="text-none font-weight-semibold"
+            :loading="loading"
+            @click="refreshDashboard"
+          >
+            Refresh
+          </v-btn>
+        </div>
+      </div>
+
+      <!-- ================= KPI METRIC CARDS ================= -->
+      <v-row class="mb-5">
+        <v-col cols="12" sm="6" xl="3" v-for="(list, index) in lists" :key="index">
+          <v-card v-if="loading" class="surface-card pa-5" elevation="0" rounded="xl">
             <v-skeleton-loader type="heading, text" />
           </v-card>
-        </template>
 
-        <!-- NORMAL CARD -->
-        <template v-else>
-          <v-card
-            :class="isDark ? 'dashboard-metric-card-dark rounded-xl' : 'dashboard-metric-card rounded-xl'">
-            <v-card-text class="d-flex align-center justify-space-between pa-5">
-              <div>
-                <div
-                  :class="isDark ? 'text-subtitle-2 text-grey-lighten-1 font-weight-medium' : 'text-subtitle-2 text-grey-darken-1 font-weight-medium'">
+          <v-card v-else class="kpi-card surface-card pa-5" elevation="0" rounded="xl">
+            <div class="d-flex align-start justify-space-between ga-3">
+              <div class="min-w-0">
+                <div class="text-caption font-weight-semibold text-uppercase kpi-label">
                   {{ list.title }}
                 </div>
-                <div
-                  :class="isDark ? 'text-h4 font-weight-bold text-teal-accent-3 mt-2' : 'text-h4 font-weight-bold text-teal-darken-1 mt-2'">
-                  {{ list.count }}
+
+                <div class="d-flex align-baseline ga-2 mt-2">
+                  <span
+                    class="text-h4 font-weight-bold kpi-value"
+                    :class="metricAccentClass(index)"
+                  >
+                    {{ Number(list.count ?? 0).toLocaleString('id-ID') }}
+                  </span>
+                  <span class="text-caption muted-text font-weight-medium">tabung</span>
                 </div>
               </div>
-              <div :class="isDark ? 'icon-badge-dark' : 'icon-badge-light'">
-                <v-icon :color="isDark ? 'teal-accent-3' : 'teal-darken-1'" size="32">
+
+              <div class="kpi-icon-box" :class="`kpi-icon-box--${index}`">
+                <v-icon size="22">
                   {{ list.icon }}
                 </v-icon>
               </div>
-            </v-card-text>
+            </div>
+
+            <!-- Detail kontekstual per kartu KPI -->
+            <div class="kpi-meta mt-4 pt-3 d-flex align-center justify-space-between ga-2">
+              <template v-if="index === 0">
+                <span class="text-caption muted-text">vs Stok Kemarin</span>
+                <v-chip
+                  size="x-small"
+                  variant="tonal"
+                  :color="stockDeltaColor"
+                  class="font-weight-bold"
+                >
+                  {{ stockDeltaLabel }}
+                </v-chip>
+              </template>
+
+              <template v-else-if="index === 1">
+                <span class="text-caption muted-text">Baseline penutupan</span>
+                <span class="text-caption font-weight-semibold card-heading">H-1</span>
+              </template>
+
+              <template v-else-if="index === 2">
+                <span class="text-caption muted-text">Tabung kosong tersedia</span>
+                <span class="text-caption font-weight-semibold text-amber-darken-2">Retur / Isi Ulang</span>
+              </template>
+
+              <template v-else>
+                <span class="text-caption muted-text">Kepemilikan aset</span>
+                <span class="text-caption font-weight-semibold text-sky-400">Terdata</span>
+              </template>
+            </div>
           </v-card>
-        </template>
+        </v-col>
+      </v-row>
 
-      </v-col>
-    </v-row>
+      <!-- ================= ANALYTICS SECTION ================= -->
+      <v-row class="mb-5">
+        <v-col cols="12" lg="8">
+          <v-card class="surface-card h-100" elevation="0" rounded="xl">
+            <div class="section-bar px-5 py-4 d-flex align-center justify-space-between ga-3">
+              <div class="d-flex align-center ga-3">
+                <div class="section-icon">
+                  <v-icon size="18">mdi-chart-areaspline</v-icon>
+                </div>
+                <div>
+                  <div class="text-subtitle-1 font-weight-bold card-heading">Statistik Penjualan</div>
+                  <div class="text-caption muted-text">Performa penjualan &amp; pergerakan transaksi</div>
+                </div>
+              </div>
+              <v-chip size="x-small" variant="tonal" color="teal" class="font-weight-semibold">
+                ANALYTICS
+              </v-chip>
+            </div>
 
-    <v-row>
-      <v-col cols="12" sm="8">
-        <v-card :class="isDark ? 'dashboard-card-dark rounded-xl pa-4' : 'dashboard-card rounded-xl pa-4'">
-          <template v-if="loading">
-            <v-skeleton-loader type="heading, text" />
-          </template>
-          <template v-else>
-            <SalesData />
-          </template>
-        </v-card>
-      </v-col>
-      <v-col cols="12" sm="4">
-        <v-card :class="isDark ? 'dashboard-card-dark rounded-xl pa-4' : 'dashboard-card rounded-xl pa-4'">
-          <template v-if="loading">
-            <v-skeleton-loader type="heading, text" />
-          </template>
-          <template v-else>
-            <TopBuyer />
-          </template>
-        </v-card>
-      </v-col>
-    </v-row>
+            <div class="pa-4 pa-sm-5">
+              <v-skeleton-loader v-if="loading" type="image" />
+              <SalesData v-else />
+            </div>
+          </v-card>
+        </v-col>
 
-    <v-row class="mt-4">
-      <v-col cols="12" sm="7">
-        <v-card :class="isDark ? 'dashboard-card-dark rounded-xl pa-4' : 'dashboard-card rounded-xl pa-4'">
-          <template v-if="loading">
-            <v-skeleton-loader type="heading, text" />
-          </template>
-          <template v-else>
-            <TableOutstandingPayments />
-          </template>
-        </v-card>
-      </v-col>
-      <v-col cols="12" sm="5">
-        <v-card :class="isDark ? 'dashboard-card-dark rounded-xl pa-4' : 'dashboard-card rounded-xl pa-4'">
-          <template v-if="loading">
-            <v-skeleton-loader type="heading, text" />
-          </template>
-          <template v-else>
-            <TablePendingTitipKirim />
-          </template>
-        </v-card>
-      </v-col>
-    </v-row>
+        <v-col cols="12" lg="4">
+          <v-card class="surface-card h-100" elevation="0" rounded="xl">
+            <div class="section-bar px-5 py-4 d-flex align-center justify-space-between ga-3">
+              <div class="d-flex align-center ga-3">
+                <div class="section-icon">
+                  <v-icon size="18">mdi-crown-outline</v-icon>
+                </div>
+                <div>
+                  <div class="text-subtitle-1 font-weight-bold card-heading">Top Pelanggan</div>
+                  <div class="text-caption muted-text">Kontribusi pembelian tertinggi</div>
+                </div>
+              </div>
+            </div>
 
-    <!-- Error & Success Snackbars -->
-    <SnackbarError :messages="validationErrorMessages" v-model="validationShowError" :timeout="2000" />
-    <SnackbarSuccess v-model="hasSaved" message="Action completed successfully!" :timeout="2000" />
+            <div class="pa-4 pa-sm-5">
+              <v-skeleton-loader v-if="loading" type="image" />
+              <TopBuyer v-else />
+            </div>
+          </v-card>
+        </v-col>
+      </v-row>
 
-  </v-container>
+      <!-- ================= OPERATIONAL TABLES: KIRIM & TITIP ================= -->
+      <v-row class="mb-5">
+        <v-col cols="12" lg="6">
+          <v-card class="surface-card pa-4 pa-sm-5 h-100" elevation="0" rounded="xl">
+            <v-skeleton-loader v-if="loading" type="table-heading, table-row@4" />
+            <TablePendingKirim v-else />
+          </v-card>
+        </v-col>
+
+        <v-col cols="12" lg="6">
+          <v-card class="surface-card pa-4 pa-sm-5 h-100" elevation="0" rounded="xl">
+            <v-skeleton-loader v-if="loading" type="table-heading, table-row@4" />
+            <TablePendingTitip v-else />
+          </v-card>
+        </v-col>
+      </v-row>
+
+      <!-- ================= OUTSTANDING PAYMENTS ================= -->
+      <v-row>
+        <v-col cols="12">
+          <v-card class="surface-card pa-4 pa-sm-5" elevation="0" rounded="xl">
+            <v-skeleton-loader v-if="loading" type="table-heading, table-row@4" />
+            <TableOutstandingPayments v-else />
+          </v-card>
+        </v-col>
+      </v-row>
+
+      <!-- Feedback Snackbars -->
+      <SnackbarError :messages="validationErrorMessages" v-model="validationShowError" :timeout="2500" />
+      <SnackbarSuccess v-model="hasSaved" message="Perubahan berhasil disimpan!" :timeout="2500" />
+    </v-container>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted } from 'vue';
-import SalesData from "@/components/chart/SalesData.vue";
-import TableOutstandingPayments from "@/components/dashboard/TableOutstandingPayments.vue";
-import TablePendingTitipKirim from "@/components/dashboard/TablePendingTitipKirim.vue";
-import TopBuyer from "@/components/chart/TopBuyer.vue";
+import { useTheme } from 'vuetify';
+import SalesData from '@/components/chart/SalesData.vue';
+import TableOutstandingPayments from '@/components/dashboard/TableOutstandingPayments.vue';
+import TablePendingKirim from '@/components/dashboard/TablePendingKirim.vue';
+import TablePendingTitip from '@/components/dashboard/TablePendingTitip.vue';
+import TopBuyer from '@/components/chart/TopBuyer.vue';
 import { useStock } from '@/composables/useStock';
 import { useDashboard } from '@/composables/useDashboard';
-import { useTheme } from 'vuetify/lib/framework.mjs';
 import { useGlobal } from '@/composables/useGlobal';
 import { SnackbarError, SnackbarSuccess } from '@/components/globalComponent';
 
-  /* -------------------------------------------------------*
-   * 📌 COMPOSABLES                                         *
-   * -------------------------------------------------------*/
-  const {
-    validationError,
-    validationShowError,
-    validationErrorMessages,
-  } = useGlobal();
+const theme = useTheme();
+const isDark = computed(() => theme.global.current.value.dark);
 
-  const {
-    loading,
-    hasSaved,
+const {
+  validationError,
+  validationShowError,
+  validationErrorMessages,
+} = useGlobal();
 
-    loadDisplayStock,
-  } = useStock();
+const {
+  loading,
+  hasSaved,
+  stockDisplay,
+  loadDisplayStock,
+} = useStock();
 
-  const {
-    lists,
-  } = useDashboard();
+const { lists, loadActivePaymentMethods } = useDashboard();
 
-  const{
-      stockDisplay,
-    } = useStock();
+const currentDateLabel = computed(() =>
+  new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date())
+);
 
-  /* ------------------------------------------------------*
-   * 📌 HOOKS                                               *
-   * -------------------------------------------------------*/
-onMounted(async () => {
-  await onLoadDisplayStock();
-  await fetchDataDisplayStock();
+const stockDelta = computed(() => {
+  const running = Number(lists.value?.[0]?.count ?? 0);
+  const yesterday = Number(lists.value?.[1]?.count ?? 0);
+  return running - yesterday;
 });
 
-  /* -------------------------------------------------------*
-   * 📌 CONSTANTS                                          *
-   * -------------------------------------------------------*/
-  const theme = useTheme();
-  const isDark = computed(() => theme.global.current.value.dark);
+const stockDeltaLabel = computed(() => {
+  if (stockDelta.value > 0) return `+${stockDelta.value.toLocaleString('id-ID')}`;
+  if (stockDelta.value < 0) return stockDelta.value.toLocaleString('id-ID');
+  return '0 (Stabil)';
+});
 
-  /* -------------------------------------------------------*
-   * 📌 LOCAL FUNCTIONS                                     *
-   * -------------------------------------------------------*/
-  const onLoadDisplayStock = async () => {
-    try {
-      await loadDisplayStock();
-    } catch (e) {
-      validationError(e);
-    }
-  };
+const stockDeltaColor = computed(() => {
+  if (stockDelta.value > 0) return 'teal';
+  if (stockDelta.value < 0) return 'rose';
+  return 'grey';
+});
 
-  const fetchDataDisplayStock = async () => {
+const metricAccentClass = (index: number) => {
+  const classes = [
+    'text-teal-accent-4',
+    isDark.value ? 'text-white' : 'text-grey-darken-4',
+    'text-amber-darken-2',
+    'text-sky-400',
+  ];
+  return classes[index] ?? 'text-teal-accent-4';
+};
+
+const onLoadDisplayStock = async () => {
+  try {
+    await loadDisplayStock();
+  } catch (e) {
+    validationError(e);
+  }
+};
+
+const fetchDataDisplayStock = () => {
+  if (lists.value.length >= 4) {
     lists.value[0].count = stockDisplay.value?.running_stock ?? 0;
     lists.value[1].count = stockDisplay.value?.yesterday_stock ?? 0;
     lists.value[2].count = stockDisplay.value?.empty_gas ?? 0;
     lists.value[3].count = stockDisplay.value?.gas_owned ?? 0;
-  };
+  }
+};
 
+const refreshDashboard = async () => {
+  await onLoadDisplayStock();
+  fetchDataDisplayStock();
+  loadActivePaymentMethods();
+};
+
+onMounted(refreshDashboard);
 </script>
 
 <style scoped>
-.dashboard-container-light {
+/* =====================================================
+   PAGE & SURFACE (NEUTRAL CHARCOAL DARK MODE)
+===================================================== */
+.dashboard-page {
+  min-height: 100vh;
   background-color: #f8fafc;
-  min-height: 100vh;
+  color: #0f172a;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-.dashboard-container-dark {
+.dashboard-page.is-dark {
   background-color: #121214;
-  min-height: 100vh;
+  color: #f4f4f5;
 }
 
-/* Metric Cards */
-.dashboard-metric-card {
-  background-color: #ffffff;
+.page-title,
+.card-heading {
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+.is-dark .page-title,
+.is-dark .card-heading {
+  color: #fafafa;
+}
+
+.page-subtitle,
+.muted-text,
+.kpi-label {
+  color: #64748b;
+}
+
+.is-dark .page-subtitle,
+.is-dark .muted-text,
+.is-dark .kpi-label {
+  color: #a1a1aa;
+}
+
+.kpi-label {
+  letter-spacing: 0.06em;
+}
+
+.date-chip {
+  border-color: rgba(100, 116, 139, 0.25);
+  color: #475569;
+}
+
+.is-dark .date-chip {
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #d4d4d8;
+}
+
+.pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #14b8a6;
+  display: inline-block;
+}
+
+/* =====================================================
+   CARDS & SUBTLE BORDERS
+===================================================== */
+.surface-card {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  box-shadow: 0 6px 24px -12px rgba(15, 23, 42, 0.06) !important;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.dashboard-metric-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+.is-dark .surface-card {
+  background-color: #1e1e24 !important;
+  color: #f4f4f5 !important;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.6) !important;
 }
 
-.dashboard-metric-card-dark {
-  background-color: #1e1e24;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+.kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(20, 184, 166, 0.35);
 }
 
-.dashboard-metric-card-dark:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
-  border-color: rgba(46, 191, 175, 0.3);
+.kpi-meta {
+  border-top: 1px solid #f1f5f9;
 }
 
-/* Icon Badges */
-.icon-badge-light {
-  width: 54px;
-  height: 54px;
-  border-radius: 16px;
-  background-color: #e6fffa;
+.is-dark .kpi-meta {
+  border-top-color: rgba(255, 255, 255, 0.06);
+}
+
+/* =====================================================
+   ICON BADGES
+===================================================== */
+.kpi-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
-.icon-badge-dark {
-  width: 54px;
-  height: 54px;
-  border-radius: 16px;
-  background-color: rgba(46, 191, 175, 0.12);
+.kpi-icon-box--0 {
+  background-color: rgba(20, 184, 166, 0.14);
+  color: #14b8a6;
+}
+
+.kpi-icon-box--1 {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+}
+
+.kpi-icon-box--2 {
+  background-color: rgba(245, 158, 11, 0.14);
+  color: #f59e0b;
+}
+
+.kpi-icon-box--3 {
+  background-color: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+}
+
+.section-bar {
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.is-dark .section-bar {
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+
+.section-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background-color: rgba(20, 184, 166, 0.14);
+  color: #14b8a6;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-/* Main Dashboard Cards */
-.dashboard-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
-  transition: box-shadow 0.25s ease;
-}
-
-.dashboard-card-dark {
-  background-color: #1e1e24;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
-  transition: box-shadow 0.25s ease;
 }
 </style>

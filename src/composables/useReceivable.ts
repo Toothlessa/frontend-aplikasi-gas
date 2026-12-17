@@ -5,12 +5,16 @@ import {
   LOAD_OUTSTANDING_RECEIVABLES,
   LOAD_RECEIVABLE_SUMMARY,
   LOAD_RECEIVABLE_DETAIL,
+  CREATE_MANUAL_RECEIVABLE,
   ADD_RECEIVABLE_PAYMENT,
+  VOID_RECEIVABLE,
 } from '@/store/storeconstant';
 import {
   Receivable,
+  ReceivableManualPayload,
   ReceivablePaymentPayload,
   ReceivableSummary,
+  ReceivableVoidPayload,
   headerReceivable,
 } from '@/types';
 
@@ -18,12 +22,31 @@ export function useReceivable() {
   /* ----------------------------------------------------*
    * REACTIVE STATE & DIALOGS                            *
    * ----------------------------------------------------*/
-  const searchQuery = ref('');
+  const searchQuery = ref<string | null>('');
   const statusFilter = ref<string>('ALL'); // ALL, OUTSTANDING, UNPAID, PARTIAL, PAID
   const selectedCustomerId = ref<number | null>(null);
 
   const dialogDetail = ref(false);
   const dialogPayment = ref(false);
+  const dialogVoid = ref(false);
+  const dialogManual = ref(false);
+  const voidTarget = ref<Receivable | null>(null);
+  const voidReason = ref('');
+
+  const todayISO = () => new Date().toISOString().slice(0, 10);
+
+  const createEmptyManualForm = (): ReceivableManualPayload => ({
+    customer_id: null,
+    invoice_date: todayISO(),
+    due_date: '',
+    total_amount: 0,
+    paid_amount: 0,
+    notes: '',
+    payment_method_id: null,
+    items: [],
+  });
+
+  const manualForm = reactive<ReceivableManualPayload>(createEmptyManualForm());
 
   const paymentForm = reactive<ReceivablePaymentPayload>({
     amount: 0,
@@ -50,7 +73,11 @@ export function useReceivable() {
   const loading = computed<boolean>(() => store.state.receivable.loading);
   const loadingSummary = computed<boolean>(() => store.state.receivable.loadingSummary);
   const loadingPayment = computed<boolean>(() => store.state.receivable.loadingPayment);
+  const loadingVoid = computed<boolean>(() => store.state.receivable.loadingVoid);
+  const loadingCreate = computed<boolean>(() => store.state.receivable.loadingCreate);
   const hasSaved = computed<boolean>(() => store.state.receivable.hasSaved);
+  const hasVoided = computed<boolean>(() => store.state.receivable.hasVoided);
+  const hasCreated = computed<boolean>(() => store.state.receivable.hasCreated);
 
   /* ----------------------------------------------------*
    * FILTERED RECEIVABLES (CLIENT-SIDE SEARCH & FILTER)  *
@@ -68,13 +95,14 @@ export function useReceivable() {
       list = list.filter((r) => r.customer?.id === selectedCustomerId.value || r.customer_id === selectedCustomerId.value);
     }
 
-    if (searchQuery.value.trim()) {
+    if (searchQuery.value?.trim()) {
       const q = searchQuery.value.toLowerCase().trim();
       list = list.filter((r) => {
         const inv = r.invoice_number?.toLowerCase() || '';
+        const trx = r.trx_number?.toLowerCase() || '';
         const cust = r.customer?.customer_name?.toLowerCase() || '';
         const nik = r.customer?.nik?.toLowerCase() || '';
-        return inv.includes(q) || cust.includes(q) || nik.includes(q);
+        return inv.includes(q) || trx.includes(q) || cust.includes(q) || nik.includes(q);
       });
     }
 
@@ -92,6 +120,8 @@ export function useReceivable() {
         return 'amber-darken-2';
       case 'UNPAID':
         return 'red-darken-1';
+      case 'VOID':
+        return 'error';
       default:
         return 'grey';
     }
@@ -105,6 +135,8 @@ export function useReceivable() {
         return 'Sebagian';
       case 'UNPAID':
         return 'Belum Bayar';
+      case 'VOID':
+        return 'VOID';
       default:
         return status || '-';
     }
@@ -118,6 +150,8 @@ export function useReceivable() {
         return 'mdi-progress-clock';
       case 'UNPAID':
         return 'mdi-clock-alert-outline';
+      case 'VOID':
+        return 'mdi-cancel';
       default:
         return 'mdi-help-circle-outline';
     }
@@ -192,6 +226,72 @@ export function useReceivable() {
     return result;
   };
 
+  const openVoidDialog = (item: Receivable) => {
+    voidTarget.value = item;
+    voidReason.value = '';
+    dialogVoid.value = true;
+  };
+
+  const closeVoidDialog = () => {
+    dialogVoid.value = false;
+    setTimeout(() => {
+      voidTarget.value = null;
+      voidReason.value = '';
+    }, 300);
+  };
+
+  const openManualDialog = () => {
+    Object.assign(manualForm, createEmptyManualForm());
+    const defaultMethod = getDefaultPaymentMethod();
+    manualForm.payment_method_id = defaultMethod?.id ?? null;
+    dialogManual.value = true;
+  };
+
+  const closeManualDialog = () => {
+    dialogManual.value = false;
+  };
+
+  const submitManual = async (formData: ReceivableManualPayload) => {
+    const payload: ReceivableManualPayload = {
+      ...formData,
+      customer_id: formData.customer_id ? Number(formData.customer_id) : null,
+      total_amount: Number(formData.total_amount ?? 0),
+      due_date: formData.due_date ? formData.due_date : null,
+      paid_amount: Number(formData.paid_amount ?? 0),
+      payment_method_id: formData.payment_method_id
+        ? Number(formData.payment_method_id)
+        : null,
+      items: (formData.items ?? [])
+        .filter((item) => item.item_id)
+        .map((item) => ({
+          item_id: Number(item.item_id),
+          qty: Number(item.qty),
+          price: Number(item.price),
+        })),
+    };
+
+    const result = await store.dispatch(
+      `receivable/${CREATE_MANUAL_RECEIVABLE}`,
+      payload
+    );
+    dialogManual.value = false;
+    return result;
+  };
+
+  const submitVoid = async () => {
+    if (!voidTarget.value) return;
+    const payload: ReceivableVoidPayload = { reason: voidReason.value || null };
+    const result = await store.dispatch(`receivable/${VOID_RECEIVABLE}`, {
+      id: voidTarget.value.id,
+      reason: payload.reason,
+    });
+    dialogVoid.value = false;
+    if (dialogDetail.value && result) {
+      activeReceivable.value = result;
+    }
+    return result;
+  };
+
   return {
     // State
     searchQuery,
@@ -199,7 +299,12 @@ export function useReceivable() {
     selectedCustomerId,
     dialogDetail,
     dialogPayment,
+    dialogVoid,
+    dialogManual,
+    voidTarget,
+    voidReason,
     paymentForm,
+    manualForm,
     activeReceivable,
 
     // Store State
@@ -214,7 +319,11 @@ export function useReceivable() {
     loading,
     loadingSummary,
     loadingPayment,
+    loadingVoid,
+    loadingCreate,
     hasSaved,
+    hasVoided,
+    hasCreated,
 
     // Helpers
     getStatusColor,
@@ -230,6 +339,12 @@ export function useReceivable() {
     openDetail,
     openPayment,
     submitPayment,
+    openVoidDialog,
+    closeVoidDialog,
+    submitVoid,
+    openManualDialog,
+    closeManualDialog,
+    submitManual,
   };
 }
 

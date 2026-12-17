@@ -18,6 +18,7 @@ import {
     getTodayYYYYMMDD,
     splitValidationErrors,
 } from '@/utils/titipTabungRules';
+import { isRateLimitError, notifyRateLimit } from '@/utils/globalErrorNotifier';
 
 const FORM_KNOWN_FIELDS = ['customer_id', 'item_id', 'jumlah', 'tanggal_kirim', 'catatan'] as const;
 const PEMENUHAN_KNOWN_FIELDS = [
@@ -126,6 +127,11 @@ export function usePengiriman() {
     };
 
     const notifyError = (error: unknown) => {
+        if (isRateLimitError(error)) {
+            notifyRateLimit(error);
+            return;
+        }
+
         snackbarError.messages = buildFullErrorMessages(error);
         snackbarError.show = true;
     };
@@ -177,16 +183,16 @@ export function usePengiriman() {
         }
     };
 
-    const openCreateDialog = () => {
-        createForm.customer_id = null;
-        createForm.item_id = gasItemOptions.value[0]?.id ?? null;
-        createForm.jumlah = 1;
-        createForm.tanggal_kirim = getTodayYYYYMMDD();
-        createForm.catatan = '';
-        formFieldErrors.value = {};
-        formNonFieldErrors.value = [];
-        dialogCreate.value = true;
-    };
+    // const openCreateDialog = () => {
+    //     createForm.customer_id = null;
+    //     createForm.item_id = gasItemOptions.value[0]?.id ?? null;
+    //     createForm.jumlah = 1;
+    //     createForm.tanggal_kirim = getTodayYYYYMMDD();
+    //     createForm.catatan = '';
+    //     formFieldErrors.value = {};
+    //     formNonFieldErrors.value = [];
+    //     dialogCreate.value = true;
+    // };
 
     const openDetailDialog = async (item: Pengiriman) => {
         detailItem.value = item;
@@ -404,7 +410,7 @@ export function usePengiriman() {
         fetchList,
         fetchDetail,
         fetchDropdownOptions,
-        openCreateDialog,
+        //openCreateDialog,
         openDetailDialog,
         openPemenuhanDialog,
         onFillSemuaSisa,

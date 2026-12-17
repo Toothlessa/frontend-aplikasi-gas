@@ -5,8 +5,10 @@ import {
   DEACTIVE_OWNER,
   LOAD_ASSET,
   LOAD_OWNER,
+  LOAD_ACTIVE_OWNER,
   SET_DATA_ASSET,
   SET_DATA_OWNER,
+  SET_DATA_ACTIVE_OWNER,
   SET_HASSAVED,
   LOAD_ASSET_DETAILS_BY_SUMMARY,
   SET_LOADING,
@@ -89,6 +91,19 @@ const actions: ActionTree<AssetState, RootState> = {
       commit(SET_DATA_OWNER, data);
     } catch (e) {
       console.error('Failed to load data owner');
+      throw e;
+    } finally {
+      commit(SET_LOADING, false);
+    }
+  },
+
+  async [LOAD_ACTIVE_OWNER]({ commit }) {
+    commit(SET_LOADING, true);
+    try {
+      const data = await AssetOwnerService.fetchActiveOnwer();
+      commit(SET_DATA_ACTIVE_OWNER, data);
+    } catch (e) {
+      console.error('Failed to load data active owner');
       throw e;
     } finally {
       commit(SET_LOADING, false);

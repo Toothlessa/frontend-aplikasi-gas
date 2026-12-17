@@ -1,36 +1,48 @@
 <template>
-  <v-dialog v-model="localDialog" max-width="460px" persistent>
-    <v-card class="rounded-xl elevation-12">
-        <v-card-title class="bg-blue-accent-2 text-white d-flex align-center py-4">
-            <v-icon class="mr-2" size="24">mdi-alert-circle-outline</v-icon>
-            <span class="text-h6 font-weight-medium">{{ title }}</span>
-        </v-card-title>
+  <v-dialog v-model="localDialog" max-width="440px" persistent>
+    <v-card
+      class="surface-card overflow-hidden"
+      :class="{ 'is-dark': isDark }"
+      rounded="xl"
+      elevation="12"
+    >
+      <div class="dialog-header pa-5 d-flex align-center ga-3">
+        <v-avatar color="rgba(255, 255, 255, 0.18)" size="40" rounded="lg">
+          <v-icon color="white" size="22">mdi-alert-circle-outline</v-icon>
+        </v-avatar>
+        <div class="text-subtitle-1 font-weight-bold text-white">
+          {{ title }}
+        </div>
+      </div>
 
-      <v-card-text class="text-center text-body-2 pt-2">
+      <v-card-text class="pa-6 text-body-2">
         {{ message }}
       </v-card-text>
 
-      <v-card-actions class="justify-center py-4">
+      <v-divider />
+
+      <v-card-actions class="dialog-footer justify-end pa-4 ga-2">
         <v-btn
-          color="grey-darken-2"
           variant="text"
-          class="text-white px-4"
+          :color="isDark ? 'grey-lighten-1' : 'grey-darken-2'"
+          rounded="lg"
+          class="text-none"
           :loading="loadingButtonCancel"
           @click="$emit('cancel')"
         >
-          <v-icon class="mr-1">mdi-cancel</v-icon>
-          Cancel
+          Batal
         </v-btn>
 
         <v-btn
-          color="red-darken-2"
+          color="teal-darken-1"
           variant="elevated"
-          class="text-white px-4"
-          @click="$emit('confirm')"
+          rounded="lg"
+          prepend-icon="mdi-check-circle-outline"
+          class="text-white text-none font-weight-bold px-5"
           :loading="loading"
+          @click="$emit('confirm')"
         >
-          <v-icon class="mr-1">mdi-check-decagram</v-icon>
-          Confirm
+          Konfirmasi
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -38,48 +50,28 @@
 </template>
 
 <script setup lang="ts">
-/* -----------------------------------------------------*
- * IMPORTS                                              *
- * ---------------------------------------------------- */
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useTheme } from 'vuetify';
 
-/* -----------------------------------------------------*
- * PROPS                                                *
- * Data yang diterima dari Parent (READ-ONLY)           *
- * ---------------------------------------------------- */
+const theme = useTheme();
+const isDark = computed(() => theme.global.current.value.dark);
+
 const props = defineProps<{
-  dialog: boolean;   // kontrol buka / tutup dialog
-  title?: string;   // judul dialog (optional)
-  message?: string; // pesan dialog (optional)
-  loading: boolean; // kontrol loading dialog (optional)
-  loadingButtonCancel: boolean; // kontrol loading button cancel
+  dialog: boolean;
+  title?: string;
+  message?: string;
+  loading: boolean;
+  loadingButtonCancel: boolean;
 }>();
 
-/* -----------------------------------------------------*
- * EMITS                                                *
- * Event yang dikirim ke Parent                          *
- * ---------------------------------------------------- */
 const emit = defineEmits<{
   (e: 'confirm'): void;
   (e: 'cancel'): void;
   (e: 'update:dialog', val: boolean): void;
 }>();
 
-/* -----------------------------------------------------*
- * LOCAL STATE                                          *
- * State internal component                              *
- * ---------------------------------------------------- */
 const localDialog = ref<boolean>(props.dialog);
 
-/* -----------------------------------------------------*
- * WATCHERS                                             *
- * Sinkronisasi state Parent ↔ Child                     *
- * ---------------------------------------------------- */
-
-/**
- * Parent → Child
- * Jika parent mengubah dialog, localDialog ikut berubah
- */
 watch(
   () => props.dialog,
   (val) => {
@@ -87,14 +79,39 @@ watch(
   }
 );
 
-/**
- * Child → Parent
- * Emit update untuk mendukung v-model:dialog
- */
-watch(
-  localDialog,
-  (val) => {
-    emit('update:dialog', val);
-  }
-);
+watch(localDialog, (val) => {
+  emit('update:dialog', val);
+});
 </script>
+
+<style scoped>
+.surface-card {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0;
+}
+
+.surface-card.is-dark {
+  background-color: #1e1e24 !important;
+  color: #f4f4f5 !important;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.65) !important;
+}
+
+.dialog-header {
+  background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
+}
+
+.is-dark .dialog-header {
+  background: linear-gradient(135deg, #0f766e 0%, #059669 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.dialog-footer {
+  background-color: #f8fafc;
+}
+
+.is-dark .dialog-footer {
+  background-color: #18181d;
+}
+</style>

@@ -1,5 +1,11 @@
 import { ReceivableApi } from "@/api/ReceivableApi";
-import { Receivable, ReceivablePaymentPayload, ReceivableSummary } from "@/types";
+import {
+  Receivable,
+  ReceivableManualPayload,
+  ReceivablePaymentPayload,
+  ReceivableSummary,
+  ReceivableVoidPayload,
+} from "@/types";
 import { errorHandler } from "@/utils/ErrorHandler";
 import Validations from "@/utils/Validation";
 
@@ -71,9 +77,35 @@ export const ReceivableService = {
     }
   },
 
+  async createManual(data: ReceivableManualPayload): Promise<Receivable> {
+    try {
+      const response = await ReceivableApi.createManual(data);
+      return response.data.data;
+    } catch (e) {
+      throw errorHandler.parseError(
+        e,
+        Validations.getErrorMessageCodeFromReceivable,
+        FALLBACK_MESSAGE
+      );
+    }
+  },
+
   async addPayment(id: number, data: ReceivablePaymentPayload): Promise<Receivable> {
     try {
       const response = await ReceivableApi.addPayment(id, data);
+      return response.data.data;
+    } catch (e) {
+      throw errorHandler.parseError(
+        e,
+        Validations.getErrorMessageCodeFromReceivable,
+        FALLBACK_MESSAGE
+      );
+    }
+  },
+
+  async voidReceivable(id: number, data?: ReceivableVoidPayload): Promise<Receivable> {
+    try {
+      const response = await ReceivableApi.voidReceivable(id, data);
       return response.data.data;
     } catch (e) {
       throw errorHandler.parseError(

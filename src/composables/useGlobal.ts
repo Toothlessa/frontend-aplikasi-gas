@@ -1,4 +1,5 @@
 import { errorHandler } from "@/utils/ErrorHandler";
+import { isRateLimitError, notifyRateLimit } from "@/utils/globalErrorNotifier";
 import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useTheme } from "vuetify/lib/framework.mjs";
@@ -33,6 +34,12 @@ export function useGlobal() {
         mapMessage?: (message: string) => string,
         fallback?: string,
     ) => {
+        if (isRateLimitError(error)) {
+            validationShowError.value = false;
+            notifyRateLimit(error);
+            return;
+        }
+
         const defaultFallback = fallback ?? "Unknown Error";
         validationShowError.value = true;
 

@@ -19,6 +19,7 @@ import {
   getTodayYYYYMMDD,
   splitValidationErrors,
 } from '@/utils/titipTabungRules';
+import { isRateLimitError, notifyRateLimit } from '@/utils/globalErrorNotifier';
 
 export interface TitipTabungFormState {
   id: number | null;
@@ -183,6 +184,11 @@ export function useTitipTabung() {
   };
 
   const notifyError = (error: unknown) => {
+    if (isRateLimitError(error)) {
+      notifyRateLimit(error);
+      return;
+    }
+
     snackbarError.messages = buildFullErrorMessages(error);
     snackbarError.show = true;
   };
@@ -266,10 +272,10 @@ export function useTitipTabung() {
     formNonFieldErrors.value = [];
   };
 
-  const openCreateDialog = () => {
-    resetForm();
-    dialogForm.value = true;
-  };
+  // const openCreateDialog = () => {
+  //   resetForm();
+  //   dialogForm.value = true;
+  // };
 
   const openEditDialog = (item: TitipTabung) => {
     resetForm();
@@ -527,7 +533,7 @@ export function useTitipTabung() {
     fetchDetail,
     fetchDropdownOptions,
     refreshAll,
-    openCreateDialog,
+    //openCreateDialog,
     openEditDialog,
     openDetailDialog,
     openPengambilanDialog,

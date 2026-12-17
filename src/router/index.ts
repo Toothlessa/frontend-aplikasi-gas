@@ -9,6 +9,7 @@ import axios from 'axios';
  * Lazy Loaded Components
  * ---------------------------------------------------- */
 const Login = () => import("@/views/auth/LoginView.vue");
+const TooManyRequests = () => import("@/views/TooManyRequests.vue");
 const Dashboard = () => import("@/views/dashboard/index.vue");
 const User = () => import("@/views/users/UserView.vue");
 const PaymentMethods = () => import("@/views/paymentmethods/PaymentMethodView.vue");
@@ -37,6 +38,12 @@ const routes: Array<RouteRecordRaw> = [
     path: "/login",
     name: "Login",
     component: Login,
+    meta: { auth: false, hideTheNavigation: true },
+  },
+  {
+    path: "/too-many-requests",
+    name: "TooManyRequests",
+    component: TooManyRequests,
     meta: { auth: false, hideTheNavigation: true },
   },
   {
@@ -147,6 +154,10 @@ router.beforeEach(
           localStorage.removeItem("userData");
           return next("/login");
         }
+
+        if (axios.isAxiosError(error) && error.response?.status === 429) {
+          return next("/too-many-requests");
+        }
       }
     }
 
@@ -166,6 +177,10 @@ router.beforeEach(
       } catch (error) {
         if (axios.isAxiosError(error) && error.response?.status === 401) {
           localStorage.removeItem("userData");
+        }
+
+        if (axios.isAxiosError(error) && error.response?.status === 429) {
+          return next("/too-many-requests");
         }
       }
     }

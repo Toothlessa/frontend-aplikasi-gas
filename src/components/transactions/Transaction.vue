@@ -1,250 +1,380 @@
 <template>
   <div :class="isDark ? 'modern-layout-dark' : 'modern-layout-light'">
-    <v-container fluid>
-      <!-- Header -->
+    <v-container fluid class="pa-4 pa-md-6">
+      <!-- ========== 1. HEADER & KPI HARIAN (TOP STRIP) ========== -->
       <v-sheet
-        class="page-header"
-        elevation="3"
+        class="page-header mb-5"
+        elevation="2"
         rounded="xl"
         :class="isDark ? 'page-header-dark' : 'page-header-light'"
       >
-        <v-row align="center" class="pa-2">
-          <v-col cols="auto">
-            <v-avatar color="white" size="48">
-              <v-icon icon="mdi-swap-horizontal-bold" color="cyan-darken-2" size="36" />
+        <div class="d-flex flex-wrap align-center justify-space-between pa-4 pa-md-5 ga-4">
+          <div class="d-flex align-center ga-3">
+            <v-avatar color="white" size="48" class="elevation-1">
+              <v-icon icon="mdi-swap-horizontal-bold" color="cyan-darken-2" size="28" />
             </v-avatar>
-          </v-col>
-          <v-col>
-            <h1 class="text-h6 font-weight-bold text-white">
-              Transactions
-            </h1>
-            <p class="text-body-2 text-white mt-1" style="opacity: 0.9;">
-              Manage and track all your financial transactions
-            </p>
-          </v-col>
-        </v-row>
+            <div>
+              <h1 class="text-h6 text-md-h5 font-weight-bold text-white mb-0">
+                Transaksi Penjualan Gas
+              </h1>
+              <p class="text-caption text-md-body-2 text-white mb-0" style="opacity: 0.9;">
+                Workspace kasir cepat, pemantauan pembayaran, dan aksi kirim / titip tabung
+              </p>
+            </div>
+          </div>
+
+          <div class="d-flex align-center ga-2 flex-wrap">
+            <v-chip
+              v-if="!fieldDisabled"
+              size="small"
+              color="amber-lighten-4"
+              variant="flat"
+              class="text-amber-darken-4 font-weight-bold"
+            >
+              Mode Riwayat (Tanggal Lampau)
+            </v-chip>
+            <v-btn
+              color="white"
+              variant="flat"
+              rounded="lg"
+              class="text-cyan-darken-3 font-weight-bold"
+              prepend-icon="mdi-calendar"
+              @click="DialogDate = true"
+            >
+              {{ dateTitle || 'Pilih Tanggal' }}
+            </v-btn>
+          </div>
+        </div>
       </v-sheet>
 
-      <v-row class="mt-8">
-        <!-- Left Column: Input Form -->
-        <v-col cols="12" md="3">
-          <v-card class="form-card rounded-xl elevation-2" :class="isDark ? 'form-card-dark' : 'form-card-light'">
-            <v-card-title :class="isDark ? 'card-header-dark' : 'card-header-light'" class="d-flex align-center justify-space-between">
-              <div class="d-flex align-center">
-                <v-icon
-                  start
-                  :color="transactionData.payment_method === 'PARTIAL' ? (isDark ? 'amber-accent-2' : 'amber-lighten-4') : ''"
-                >
-                  {{ transactionData.payment_method === 'PARTIAL' ? 'mdi-cash-minus' : 'mdi-cash-register' }}
-                </v-icon>
-                <span>New Transaction</span>
+      <!-- 4 Kartu Statistik Mini -->
+      <v-row dense class="mb-5">
+        <v-col cols="6" md="3">
+          <v-card rounded="xl" elevation="0" :class="isDark ? 'kpi-card-dark' : 'kpi-card-light'">
+            <v-card-text class="pa-4 d-flex align-center justify-space-between">
+              <div>
+                <div class="text-caption text-medium-emphasis font-weight-medium">Total Omzet</div>
+                <div class="text-h6 font-weight-bold mt-1" :class="isDark ? 'text-cyan-accent-2' : 'text-cyan-darken-3'">
+                  {{ formatPrice(kpiSummary.totalOmzet) }}
+                </div>
               </div>
-              <v-chip
-                v-if="transactionData.payment_method === 'PARTIAL'"
-                size="x-small"
-                color="amber-accent-2"
-                variant="flat"
-                class="text-black font-weight-bold"
-              >
-                <v-icon start size="12" color="amber-darken-4">mdi-cash-minus</v-icon>
-                Belum Lunas
-              </v-chip>
-            </v-card-title>
-            <v-card-text class="pa-5">
+              <v-avatar size="40" :color="isDark ? 'rgba(0,188,212,0.16)' : 'cyan-lighten-5'">
+                <v-icon color="cyan-darken-2" size="22">mdi-cash-register</v-icon>
+              </v-avatar>
+            </v-card-text>
+          </v-card>
+        </v-col>
 
-              <v-autocomplete
-                label="Customer"
-                v-model="transactionData.customer_id"
-                variant="outlined"
-                rounded="lg"
-                :items="customers"
-                :disabled="!fieldDisabled"
-                item-title="customer_name"
-                item-value="id"
-                prepend-inner-icon="mdi-account-search-outline"
-                class="mb-4"
-              >
-                <template v-slot:item="{ props, item }">
-                  <v-list-item
-                    v-bind="props"
-                    :subtitle="item.raw.nik"
-                    :title="item.raw.customer_name"
+        <v-col cols="6" md="3">
+          <v-card rounded="xl" elevation="0" :class="isDark ? 'kpi-card-dark' : 'kpi-card-light'">
+            <v-card-text class="pa-4 d-flex align-center justify-space-between">
+              <div>
+                <div class="text-caption text-medium-emphasis font-weight-medium">Total Tabung</div>
+                <div class="text-h6 font-weight-bold mt-1" :class="isDark ? 'text-teal-accent-2' : 'text-teal-darken-2'">
+                  {{ kpiSummary.totalTabung }} <span class="text-caption font-weight-regular">tabung</span>
+                </div>
+              </div>
+              <v-avatar size="40" :color="isDark ? 'rgba(20,184,166,0.16)' : 'teal-lighten-5'">
+                <v-icon color="teal-darken-2" size="22">mdi-gas-cylinder</v-icon>
+              </v-avatar>
+            </v-card-text>
+          </v-card>
+        </v-col>
+
+        <v-col cols="6" md="3">
+          <v-card rounded="xl" elevation="0" :class="isDark ? 'kpi-card-dark' : 'kpi-card-light'">
+            <v-card-text class="pa-4 d-flex align-center justify-space-between">
+              <div>
+                <div class="text-caption text-medium-emphasis font-weight-medium">Belum Lunas</div>
+                <div class="text-h6 font-weight-bold mt-1" :class="isDark ? 'text-amber-accent-2' : 'text-amber-darken-3'">
+                  {{ kpiSummary.belumLunasCount }} <span class="text-caption font-weight-regular">transaksi</span>
+                </div>
+              </div>
+              <v-avatar size="40" :color="isDark ? 'rgba(245,158,11,0.16)' : 'amber-lighten-5'">
+                <v-icon color="amber-darken-3" size="22">mdi-cash-clock</v-icon>
+              </v-avatar>
+            </v-card-text>
+          </v-card>
+        </v-col>
+
+        <v-col cols="6" md="3">
+          <v-card rounded="xl" elevation="0" :class="isDark ? 'kpi-card-dark' : 'kpi-card-light'">
+            <v-card-text class="pa-4 d-flex align-center justify-space-between">
+              <div>
+                <div class="text-caption text-medium-emphasis font-weight-medium">Menunggu Antar / Ambil</div>
+                <div class="text-h6 font-weight-bold mt-1" :class="isDark ? 'text-indigo-accent-2' : 'text-indigo-darken-2'">
+                  {{ kpiSummary.pendingFulfillmentCount }} <span class="text-caption font-weight-regular">pesanan</span>
+                </div>
+              </div>
+              <v-avatar size="40" :color="isDark ? 'rgba(99,102,241,0.16)' : 'indigo-lighten-5'">
+                <v-icon color="indigo-darken-2" size="22">mdi-truck-delivery-outline</v-icon>
+              </v-avatar>
+            </v-card-text>
+          </v-card>
+        </v-col>
+      </v-row>
+
+      <!-- ========== 2. QUICK-ENTRY POS CARD (2 ZONA) ========== -->
+      <v-card
+        class="mb-6 rounded-xl"
+        elevation="1"
+        :class="isDark ? 'form-card-dark' : 'form-card-light'"
+      >
+        <div
+          class="d-flex align-center justify-space-between px-5 py-3"
+          :class="isDark ? 'card-header-dark' : 'card-header-light'"
+        >
+          <div class="d-flex align-center ga-2">
+            <v-icon size="20">mdi-cash-register</v-icon>
+            <span class="text-subtitle-1 font-weight-bold">Input Transaksi Baru</span>
+          </div>
+          <v-chip
+            v-if="transactionData.payment_method === 'PARTIAL'"
+            size="x-small"
+            color="amber-lighten-4"
+            variant="flat"
+            class="text-amber-darken-4 font-weight-bold"
+          >
+            <v-icon start size="12">mdi-cash-minus</v-icon>
+            Bayar Bertahap
+          </v-chip>
+        </div>
+
+        <v-card-text class="pa-4 pa-md-5">
+          <v-row>
+            <!-- ZONA KIRI: DETAIL PESANAN -->
+            <v-col cols="12" lg="7" class="pr-lg-5">
+              <div class="text-overline font-weight-bold text-medium-emphasis mb-2">
+                Detail Pesanan
+              </div>
+
+              <!-- Baris 1: Customer & Jenis Tabung -->
+              <v-row dense>
+                <v-col cols="12" sm="7">
+                  <v-autocomplete
+                    v-model="transactionData.customer_id"
+                    :items="customers"
+                    item-title="customer_name"
+                    item-value="id"
+                    label="Customer"
+                    placeholder="Cari nama atau NIK pelanggan..."
+                    variant="outlined"
+                    density="comfortable"
+                    rounded="lg"
+                    :disabled="!fieldDisabled"
+                    prepend-inner-icon="mdi-account-search-outline"
+                    hide-details="auto"
+                    class="mb-3"
+                  >
+                    <template #item="{ props, item }">
+                      <v-list-item
+                        v-bind="props"
+                        :title="item.raw.customer_name"
+                        :subtitle="item.raw.nik || item.raw.phone || ''"
+                      />
+                    </template>
+                  </v-autocomplete>
+                </v-col>
+
+                <v-col cols="12" sm="5">
+                  <v-select
+                    v-model="transactionData.item_id"
+                    :items="mItemsGasIsi"
+                    item-title="item_name"
+                    item-value="id"
+                    label="Jenis Tabung"
+                    variant="outlined"
+                    density="comfortable"
+                    rounded="lg"
+                    :readonly="!isEditing"
+                    :disabled="!fieldDisabled"
+                    prepend-inner-icon="mdi-gas-cylinder"
+                    hide-details="auto"
+                    class="mb-3"
+                  >
+                    <template #append-inner>
+                      <v-tooltip :text="isEditing ? 'Kunci pilihan tabung' : 'Ubah jenis tabung'" location="top">
+                        <template #activator="{ props }">
+                          <v-icon
+                            v-bind="props"
+                            size="18"
+                            :color="isEditing ? 'error' : 'success'"
+                            :icon="isEditing ? 'mdi-lock-open-variant-outline' : 'mdi-lock-outline'"
+                            class="cursor-pointer"
+                            @click.stop="isEditing = !isEditing"
+                          />
+                        </template>
+                      </v-tooltip>
+                    </template>
+                  </v-select>
+                </v-col>
+              </v-row>
+
+              <!-- Baris 2: Qty, Harga Satuan, Tipe Layanan -->
+              <v-row dense align="start">
+                <v-col cols="12" sm="3">
+                  <v-number-input
+                    v-model="transactionData.quantity"
+                    label="Qty"
+                    :min="1"
+                    :disabled="!fieldDisabled"
+                    variant="outlined"
+                    density="comfortable"
+                    rounded="lg"
+                    control-variant="split"
+                    hide-details="auto"
+                    class="mb-3"
+                    @keyup.enter="onCreateTransaction"
                   />
-                </template>
-              </v-autocomplete>
+                </v-col>
 
-              <v-number-input
-                label="Quantity"
-                v-model="transactionData.quantity"
-                :disabled="!fieldDisabled"
-                variant="outlined"
-                rounded="lg"
-                controlVariant="split"
-                prepend-inner-icon="mdi-counter"
-                @keyup.enter="onCreateTransaction"
-                class="mb-4"
-              />
+                <v-col cols="12" sm="4">
+                  <v-autocomplete
+                    v-model="transactionData.amount"
+                    :items="price"
+                    item-title="name"
+                    item-value="value"
+                    label="Harga Satuan"
+                    :readonly="!isEditAmt"
+                    :disabled="!fieldDisabled"
+                    variant="outlined"
+                    density="comfortable"
+                    rounded="lg"
+                    prepend-inner-icon="mdi-currency-usd"
+                    hide-details="auto"
+                    class="mb-3"
+                  >
+                    <template #append-inner>
+                      <v-tooltip :text="isEditAmt ? 'Kunci harga' : 'Ubah harga'" location="top">
+                        <template #activator="{ props }">
+                          <v-icon
+                            v-bind="props"
+                            size="18"
+                            :color="isEditAmt ? 'error' : 'success'"
+                            :icon="isEditAmt ? 'mdi-lock-open-variant-outline' : 'mdi-lock-outline'"
+                            class="cursor-pointer"
+                            @click.stop="isEditAmt = !isEditAmt"
+                          />
+                        </template>
+                      </v-tooltip>
+                    </template>
+                  </v-autocomplete>
+                </v-col>
 
-              <v-textarea
-                label="Description"
+                <v-col cols="12" sm="5">
+                  <div class="text-caption text-medium-emphasis mb-1" style="line-height: 1;">
+                    Tipe Layanan
+                  </div>
+                  <v-btn-toggle
+                    v-model="transactionData.fulfillment_type"
+                    mandatory
+                    divided
+                    rounded="lg"
+                    density="comfortable"
+                    variant="outlined"
+                    class="w-100 mb-3"
+                    :disabled="!fieldDisabled"
+                    @update:model-value="onFulfillmentTypeChange"
+                  >
+                    <v-btn
+                      v-for="opt in posFulfillmentOptions"
+                      :key="opt.value"
+                      :value="opt.value"
+                      :color="opt.color"
+                      size="small"
+                      class="flex-grow-1 text-none px-2"
+                    >
+                      <v-icon start size="15">{{ opt.icon }}</v-icon>
+                      {{ opt.shortLabel }}
+                    </v-btn>
+                  </v-btn-toggle>
+                </v-col>
+              </v-row>
+
+              <!-- Baris 3: Catatan Opsional -->
+              <v-text-field
                 v-model="transactionData.description"
+                label="Catatan (opsional)"
+                placeholder="Misal: titip di teras, antar sore, dll."
                 variant="outlined"
+                density="compact"
                 rounded="lg"
-                rows="2"
                 :disabled="!fieldDisabled"
                 prepend-inner-icon="mdi-note-text-outline"
-                class="mb-4"
+                hide-details
                 @keyup.enter="onCreateTransaction"
               />
+            </v-col>
 
-              <v-autocomplete
-                v-model="transactionData.amount"
-                variant="outlined"
-                rounded="lg"
-                :items="price"
-                item-title="name"
-                item-value="value"
-                :label="`Price`"
-                :hint="!isEditAmt ? 'Click lock to edit' : 'Click lock to save'"
-                :readonly="!isEditAmt"
-                :disabled="!fieldDisabled"
-                persistent-hint
-                prepend-inner-icon="mdi-currency-usd"
-              >
-                <template v-slot:append>
-                  <v-icon
-                    :color="isEditAmt ? 'error' : 'success'"
-                    :icon="isEditAmt ? 'mdi-lock-open-variant-outline' : 'mdi-lock-outline'"
-                    @click="isEditAmt = !isEditAmt"
+            <!-- ZONA KANAN: PEMBAYARAN & TOTAL CHECKOUT -->
+            <v-col
+              cols="12"
+              lg="5"
+              class="pl-lg-5"
+              :class="isDark ? 'pos-divider-dark' : 'pos-divider-light'"
+            >
+              <div class="text-overline font-weight-bold text-medium-emphasis mb-2">
+                Pembayaran & Checkout
+              </div>
+
+              <v-row dense class="mb-2">
+                <v-col cols="12" sm="6">
+                  <v-select
+                    v-model="transactionData.payment_method_id"
+                    :items="activePaymentMethods"
+                    item-title="name"
+                    item-value="id"
+                    label="Cara Bayar"
+                    variant="outlined"
+                    density="compact"
+                    rounded="lg"
+                    :disabled="!fieldDisabled"
+                    prepend-inner-icon="mdi-credit-card-outline"
+                    hide-details
                   />
-                </template>
-              </v-autocomplete>
-              
-              <!--
-              <v-checkbox
-                label="Delivery Service"
-                v-model="isSend"
-                color="cyan-darken-2"
-                @click="checkIsSend"
-                :disabled="!fieldDisabled"
-                class="mt-2"
-              />
-              -->
-              <!-- Tipe Layanan Section -->
-              <div class="mt-2 mb-3">
-                <div class="text-caption font-weight-medium text-medium-emphasis mb-1">
-                  Tipe Layanan
-                </div>
-                <v-btn-toggle
-                  v-model="transactionData.fulfillment_type"
-                  mandatory
-                  divided
-                  density="compact"
-                  variant="outlined"
-                  class="w-100"
-                  :disabled="!fieldDisabled"
-                  @update:model-value="onFulfillmentTypeChange"
-                >
-                  <v-btn
-                    v-for="opt in fulfillmentOptions"
-                    :key="opt.value"
-                    :value="opt.value"
-                    :color="opt.color"
-                    size="small"
-                    class="flex-grow-1 text-none"
+                </v-col>
+                <v-col cols="12" sm="6">
+                  <v-btn-toggle
+                    v-model="transactionData.payment_method"
+                    mandatory
+                    rounded="lg"
+                    variant="outlined"
+                    divided
+                    class="w-100"
+                    density="compact"
+                    :disabled="!fieldDisabled"
                   >
-                    <v-icon start size="16">{{ opt.icon }}</v-icon>
-                    {{ opt.label }}
-                  </v-btn>
-                </v-btn-toggle>
-              </div>
-
-              <!-- Payment Method Section -->
-              <div class="mb-3">
-                <v-select
-                  v-model="transactionData.payment_method_id"
-                  :items="activePaymentMethods"
-                  item-title="name"
-                  item-value="id"
-                  label="Metode Pembayaran"
-                  variant="outlined"
-                  density="compact"
-                  rounded="lg"
-                  prepend-inner-icon="mdi-credit-card-outline"
-                  hide-details
-                  class="mb-3"
-                />
-                <label class="text-caption font-weight-medium d-block mb-1" :style="{ color: isDark ? '#94a3b8' : '#64748b' }">
-                  Status Pembayaran
-                </label>
-                <v-btn-toggle
-                  v-model="transactionData.payment_method"
-                  mandatory
-                  rounded="lg"
-                  variant="outlined"
-                  divided
-                  class="w-100"
-                  density="compact"
-                >
-                  <v-btn
-                    value="CASH"
-                    class="flex-grow-1"
-                    :color="transactionData.payment_method === 'CASH' ? 'cyan-darken-1' : undefined"
-                    :variant="transactionData.payment_method === 'CASH' ? 'flat' : 'outlined'"
-                  >
-                    <v-icon
-                      start
-                      size="16"
-                      :color="transactionData.payment_method === 'CASH' ? 'white' : (isDark ? 'cyan-accent-3' : 'cyan-darken-2')"
+                    <v-btn
+                      value="CASH"
+                      class="flex-grow-1 text-none"
+                      :color="transactionData.payment_method === 'CASH' ? 'teal-darken-1' : undefined"
+                      :variant="transactionData.payment_method === 'CASH' ? 'flat' : 'outlined'"
                     >
-                      mdi-cash-check
-                    </v-icon>
-                    Lunas
-                  </v-btn>
-                  <v-btn
-                    value="PARTIAL"
-                    class="flex-grow-1"
-                    :color="transactionData.payment_method === 'PARTIAL' ? 'amber-darken-3' : undefined"
-                    :variant="transactionData.payment_method === 'PARTIAL' ? 'flat' : 'outlined'"
-                  >
-                    <v-icon
-                      start
-                      size="16"
-                      :color="transactionData.payment_method === 'PARTIAL' ? 'white' : (isDark ? 'amber-accent-3' : 'amber-darken-3')"
+                      <v-icon start size="15">mdi-cash-check</v-icon>
+                      Lunas
+                    </v-btn>
+                    <v-btn
+                      value="PARTIAL"
+                      class="flex-grow-1 text-none"
+                      :color="transactionData.payment_method === 'PARTIAL' ? 'amber-darken-3' : undefined"
+                      :variant="transactionData.payment_method === 'PARTIAL' ? 'flat' : 'outlined'"
                     >
-                      mdi-cash-minus
-                    </v-icon>
-                    Tempo / Cicil
-                  </v-btn>
-                </v-btn-toggle>
-              </div>
+                      <v-icon start size="15">mdi-cash-minus</v-icon>
+                      Bayar Bertahap
+                    </v-btn>
+                  </v-btn-toggle>
+                </v-col>
+              </v-row>
 
-              <!-- Partial / Receivable Box -->
+              <!-- Bayar Bertahap Box -->
               <v-expand-transition>
                 <div
                   v-if="transactionData.payment_method === 'PARTIAL'"
                   class="pa-3 rounded-lg mb-3"
                   :class="isDark ? 'partial-box--dark' : 'partial-box--light'"
                 >
-                  <div class="d-flex align-center justify-space-between mb-2">
-                    <span class="text-caption font-weight-bold" :class="isDark ? 'text-amber-accent-2' : 'text-amber-darken-4'">
-                      <v-icon size="16" start :color="isDark ? 'amber-accent-3' : 'amber-darken-3'">mdi-cash-minus</v-icon>
-                      Piutang Otomatis (Belum Lunas)
-                    </span>
-                    <v-chip size="x-small" color="amber-darken-3" variant="tonal" class="font-weight-bold">
-                      Receivable
-                    </v-chip>
-                  </div>
-
-                  <!-- Total Tagihan -->
-                  <div class="d-flex justify-space-between text-caption mb-1">
-                    <span>Total Tagihan:</span>
-                    <strong>{{ formatPrice(calculatedTotal) }}</strong>
-                  </div>
-
-                  <!-- Paid Amount (DP) -->
                   <div class="d-flex justify-space-between align-center mb-1">
-                    <label class="text-caption font-weight-medium">Bayar Sekarang (DP)</label>
+                    <label class="text-caption font-weight-bold">Nominal Dibayar (DP)</label>
                     <div class="d-flex ga-1">
                       <v-btn
                         variant="text"
@@ -253,7 +383,7 @@
                         density="compact"
                         @click="transactionData.paid_amount = 0"
                       >
-                        Rp 0 (Tempo)
+                        Rp 0
                       </v-btn>
                       <v-btn
                         variant="tonal"
@@ -274,417 +404,1014 @@
                     density="compact"
                     variant="outlined"
                     rounded="lg"
-                    prepend-inner-icon="mdi-currency-usd"
+                    prefix="Rp"
                     min="0"
                     :max="calculatedTotal"
                     hide-details
                     class="mb-2"
                   />
-
-                  <!-- Sisa Piutang Calculation -->
-                  <div class="d-flex justify-space-between text-caption font-weight-bold pt-1" style="border-top: 1px dashed rgba(148, 163, 184, 0.3);">
-                    <span>Sisa Piutang:</span>
+                  <div class="d-flex justify-space-between text-caption font-weight-bold">
+                    <span>Sisa Tagihan:</span>
                     <span class="text-red-darken-1">{{ formatPrice(remainingReceivable) }}</span>
-                  </div>
-
-                  <div class="text-caption mt-1" :style="{ fontSize: '0.72rem', color: isDark ? '#94a3b8' : '#64748b' }">
-                    <v-icon size="12" start>mdi-information-outline</v-icon>
-                    Sisa akan otomatis tercatat di modul <strong>Receivable</strong>.
                   </div>
                 </div>
               </v-expand-transition>
 
-              <v-btn
-                block
-                class="text-white mt-4"
-                variant="elevated"
-                size="large"
+              <!-- Checkout Box -->
+              <v-sheet
                 rounded="xl"
-                color="cyan-darken-1"
-                :disabled="isSaveDisabled"
-                :loading="loadingButtonSave"
-                @click="onCreateTransaction"
+                class="pa-4 d-flex flex-wrap align-center justify-space-between ga-3"
+                :class="isDark ? 'checkout-box-dark' : 'checkout-box-light'"
               >
-                <v-icon left>mdi-content-save</v-icon>
-                Save Transaction
-              </v-btn>
-            </v-card-text>
-          </v-card>
+                <div>
+                  <div class="text-caption text-medium-emphasis font-weight-medium">
+                    Total Bayar
+                  </div>
+                  <div class="text-h4 font-weight-bold" :class="isDark ? 'text-cyan-accent-2' : 'text-cyan-darken-3'">
+                    {{ formatPrice(calculatedTotal) }}
+                  </div>
+                </div>
 
-          <v-card class="form-card rounded-xl mt-6" elevation="2" :class="isDark ? 'form-card-dark' : 'form-card-light'">
-            <v-card-title :class="isDark ? 'card-header-dark' : 'card-header-light'">
-              <v-icon start>mdi-package-variant-closed</v-icon>
-              Select Item
-            </v-card-title>
-            <v-card-text class="pa-5">
-                <v-autocomplete
-                  v-model="transactionData.item_id"
-                  :items="mItemsGasIsi"
-                  item-title="item_name"
-                  item-value="id"
-                  label="Item"
-                  :readonly="!isEditing"
-                  :hint="!isEditing ? 'Click lock to edit' : 'Click lock to save'"
-                  :disabled="!fieldDisabled"
-                  persistent-hint
-                  variant="filled"
-                  rounded="lg"
-                  prepend-inner-icon="mdi-cube-outline"
-                >
-                  <!-- Slot Custom Item Dropdown -->
-                  <template v-slot:item="{ props, item }">
-                    <v-list-item
-                      v-bind="props"
-                      :title="item.raw.item_name || item.raw.name"
-                    />
-                  </template>
-
-                  <!-- Lock Icon Toggle -->
-                  <template v-slot:append>
-                    <v-icon
-                      :color="isEditing ? 'error' : 'success'"
-                      :icon="isEditing ? 'mdi-lock-open-variant-outline' : 'mdi-lock-outline'"
-                      @click="isEditing = !isEditing"
-                    />
-                  </template>
-                </v-autocomplete>
-            </v-card-text>
-          </v-card>
-        </v-col>
-
-        <!-- Right Column: Data Table -->
-        <v-col cols="12" md="8">
-          <v-card class="list-card rounded-xl" elevation="2" :class="isDark ? 'list-card-dark' : 'list-card-light'">
-            <v-card-title :class="isDark ? 'card-header-dark' : 'card-header-light'" class="d-flex align-center">
-              <v-icon start>mdi-format-list-bulleted</v-icon>
-              Transaction History
-              <v-spacer />
-              <div class="d-flex align-center">
-                <v-btn color="white" variant="tonal" @click="DialogDate = true" class="mr-3">
-                  <v-icon start>mdi-calendar</v-icon>
-                  {{ dateTitle }}
-                </v-btn>
-                <v-text-field
-                  v-model="search"
-                  density="compact"
-                  label="Search"
-                  prepend-inner-icon="mdi-magnify"
-                  variant="solo-filled"
-                  flat
-                  hide-details
-                  rounded="xl"
-                  class="search-field"
-                  width="300"
-                />
-              </div>
-            </v-card-title>
-            <v-divider :style="isDark ? 'border-color: rgba(255,255,255,0.08);' : ''" />
-            <v-data-table-virtual
-              :class="isDark ? 'modern-table-dark' : 'modern-table-light'"
-              v-model:search="search"
-              :headers="headersLocal"
-              :items="transactions"
-              :loading="loading"
-              loading-text="Loading data..."
-              hover
-            >
-              <template v-slot:[`item.customer_name`]="{ item }">
-                {{ item.raw?.customer?.name || item.raw?.name || '' }}
-              </template>
-              <template v-slot:[`item.description`]="{ value }">
-                <v-chip :color="getColorByDescription(value)" size="small" class="font-weight-bold">
-                  {{ value }}
-                </v-chip>
-              </template>
-              <template v-slot:[`item.actions`]="{ item }">
-                <v-btn
-                  v-if="isAdmin"
-                  icon="mdi-pencil-outline"
-                  variant="text"
-                  :color="isDark ? 'cyan-accent-2' : 'blue-grey'"
-                  @click="editTransaction(item.raw || item)"
-                />
-              </template>
-              <template v-slot:[`item.amount`]="{ item }">
-                {{ formatPrice(item.raw?.amount ?? item.amount) }}
-              </template>
-              <template v-slot:[`item.total`]="{ item }">
-                {{ formatPrice(item.raw?.total ?? item.total) }}
-              </template>
-              <template v-slot:[`item.payment_method`]="{ item, value }">
-                <v-chip
-                  size="small"
-                  :color="getPaymentChipColor(item.raw || item, value)"
-                  variant="tonal"
-                  class="font-weight-medium"
-                >
-                  <v-icon
-                    start
-                    size="15"
-                    :color="getPaymentIconColor(item.raw || item, value)"
+                <div class="d-flex align-center ga-2">
+                  <v-btn
+                    variant="text"
+                    size="small"
+                    rounded="lg"
+                    :disabled="!fieldDisabled || loadingButtonSave"
+                    @click="resetTransactionData"
                   >
-                    {{ getPaymentIcon(item.raw || item, value) }}
-                  </v-icon>
-                  {{ getPaymentLabel(item.raw || item, value) }}
-                </v-chip>
-              </template>
-            </v-data-table-virtual>
-          </v-card>
-        </v-col>
-      </v-row>
+                    Reset
+                  </v-btn>
+                  <v-btn
+                    color="cyan-darken-1"
+                    variant="flat"
+                    size="large"
+                    rounded="lg"
+                    class="text-white font-weight-bold px-5"
+                    prepend-icon="mdi-content-save"
+                    :disabled="isSaveDisabled || !fieldDisabled"
+                    :loading="loadingButtonSave"
+                    @click="onCreateTransaction"
+                  >
+                    Simpan Transaksi
+                  </v-btn>
+                </div>
+              </v-sheet>
+            </v-col>
+          </v-row>
+        </v-card-text>
+      </v-card>
 
+      <!-- ========== 3. TABEL DAFTAR TRANSAKSI LEBAR PENUH + FILTER CEPAT ========== -->
+      <v-card
+        class="rounded-xl"
+        elevation="1"
+        :class="isDark ? 'list-card-dark' : 'list-card-light'"
+      >
+        <div class="pa-4 d-flex flex-wrap align-center justify-space-between ga-3">
+          <!-- Filter Chip Instan -->
+          <div class="d-flex align-center flex-wrap ga-2">
+            <v-chip
+              v-for="tab in quickFilterOptions"
+              :key="tab.value"
+              :color="activeQuickFilter === tab.value ? tab.color : undefined"
+              :variant="activeQuickFilter === tab.value ? 'flat' : 'tonal'"
+              size="small"
+              class="font-weight-medium cursor-pointer"
+              @click="activeQuickFilter = tab.value"
+            >
+              <v-icon v-if="tab.icon" start size="14">{{ tab.icon }}</v-icon>
+              {{ tab.label }}
+              <span class="ml-1 opacity-75">({{ tab.count }})</span>
+            </v-chip>
+          </div>
+
+          <!-- Search Box -->
+          <v-text-field
+            v-model="search"
+            density="compact"
+            placeholder="Cari customer, no. trx, catatan..."
+            prepend-inner-icon="mdi-magnify"
+            variant="outlined"
+            rounded="lg"
+            clearable
+            hide-details
+            style="min-width: 260px; max-width: 340px;"
+          />
+        </div>
+
+        <v-divider :style="isDark ? 'border-color: rgba(255,255,255,0.08);' : ''" />
+
+        <v-data-table-virtual
+          :class="isDark ? 'modern-table-dark' : 'modern-table-light'"
+          :headers="tableHeaders"
+          :items="filteredTransactions"
+          :loading="loading"
+          loading-text="Memuat daftar transaksi..."
+          no-data-text="Belum ada transaksi untuk filter ini."
+          hover
+        >
+          <!-- 1) No. Transaksi & Waktu -->
+          <template #[`item.trx_number`]="{ item }">
+            <div class="font-weight-bold text-body-2" style="font-family: monospace;">
+              {{ item.trx_number || `#${item.id ?? '-'}` }}
+            </div>
+            <div class="text-caption text-medium-emphasis">
+              {{ formatTime(item.created_at || item.createdDate) }}
+            </div>
+          </template>
+
+          <!-- 2) Customer -->
+          <template #[`item.customer_name`]="{ item }">
+            <div class="font-weight-medium">
+              {{ getCustomerName(item) }}
+            </div>
+          </template>
+
+          <!-- 3) Layanan -->
+          <template #[`item.fulfillment_type`]="{ item }">
+            <div class="d-flex flex-column align-start ga-1 py-1">
+              <v-chip
+                size="small"
+                variant="tonal"
+                :color="getServiceColor(item.fulfillment_type)"
+                class="font-weight-medium"
+              >
+                <v-icon start size="14">{{ getServiceIcon(item.fulfillment_type) }}</v-icon>
+                {{ getServiceLabel(item.fulfillment_type) }}
+              </v-chip>
+              <v-chip
+                v-if="isVoidTransaction(item)"
+                size="x-small"
+                variant="flat"
+                color="error"
+                prepend-icon="mdi-cancel"
+              >
+                VOID
+              </v-chip>
+              <v-chip
+                v-else-if="getFulfillmentProgressText(item)"
+                size="x-small"
+                variant="flat"
+                :color="getFulfillmentProgressColor(item)"
+              >
+                {{ getFulfillmentProgressText(item) }}
+              </v-chip>
+            </div>
+          </template>
+
+          <!-- 4) Qty & Harga -->
+          <template #[`item.quantity`]="{ item }">
+            <div class="font-weight-bold">{{ item.quantity ?? 0 }} tabung</div>
+            <div class="text-caption text-medium-emphasis">
+              @ {{ formatPrice(Number(item.amount) || 0) }}
+            </div>
+          </template>
+
+          <!-- 5) Total -->
+          <template #[`item.total`]="{ item }">
+            <span class="font-weight-bold">{{ formatPrice(Number(item.total) || 0) }}</span>
+          </template>
+
+          <!-- 6) Pembayaran -->
+          <template #[`item.payment_method`]="{ item }">
+            <div class="d-flex flex-column align-center ga-1 py-1">
+              <v-chip
+                size="small"
+                :color="isVoidTransaction(item) ? 'error' : (isPartialPayment(item) ? 'amber-darken-3' : 'teal-darken-1')"
+                variant="tonal"
+                class="font-weight-medium"
+              >
+                <v-icon start size="14">
+                  {{ isVoidTransaction(item) ? 'mdi-cancel' : (isPartialPayment(item) ? 'mdi-cash-minus' : 'mdi-cash-check') }}
+                </v-icon>
+                {{ getPaymentBadgeLabel(item) }}
+              </v-chip>
+              <div
+                v-if="!isVoidTransaction(item) && isPartialPayment(item) && getRemainingReceivableAmount(item) > 0"
+                class="text-caption text-red-darken-1 font-weight-medium"
+              >
+                Sisa {{ formatPrice(getRemainingReceivableAmount(item)) }}
+              </div>
+            </div>
+          </template>
+
+          <!-- 7) Catatan -->
+          <template #[`item.description`]="{ item }">
+            <v-chip
+              v-if="item.description"
+              :color="getColorByDescription(item.description)"
+              size="small"
+              variant="tonal"
+              class="font-weight-medium"
+            >
+              {{ item.description }}
+            </v-chip>
+            <span v-else class="text-medium-emphasis">-</span>
+          </template>
+
+          <!-- 8) Actions (Admin & Operator untuk Antar/Ambil, Admin untuk Edit) -->
+          <template #[`item.actions`]="{ item }">
+            <div class="d-flex align-center justify-center ga-1">
+              <v-btn
+                v-if="canQuickDeliver(item)"
+                size="x-small"
+                variant="tonal"
+                color="indigo-darken-2"
+                prepend-icon="mdi-truck-check-outline"
+                rounded="lg"
+                @click="onOpenAntarModal(item)"
+              >
+                Antar
+              </v-btn>
+
+              <v-btn
+                v-if="canQuickPickup(item)"
+                size="x-small"
+                variant="tonal"
+                color="orange-darken-3"
+                prepend-icon="mdi-package-down"
+                rounded="lg"
+                @click="onOpenAmbilModal(item)"
+              >
+                Ambil
+              </v-btn>
+
+              <v-btn
+                v-if="isAdmin && !isVoidTransaction(item)"
+                icon="mdi-pencil-outline"
+                size="small"
+                variant="text"
+                :color="isDark ? 'cyan-accent-2' : 'blue-grey'"
+                @click="editTransaction(item)"
+              />
+
+              <v-btn
+                icon="mdi-information-outline"
+                size="small"
+                variant="text"
+                :color="isDark ? 'cyan-accent-2' : 'blue-grey'"
+                title="Lihat detail transaksi"
+                @click="openTransactionDetail(item)"
+              />
+            </div>
+          </template>
+        </v-data-table-virtual>
+      </v-card>
+
+      <!-- ========== 3b. DIALOG DETAIL TRANSAKSI ========== -->
+      <v-dialog v-model="dialogTransactionDetail" max-width="560px" scrollable>
+        <v-card rounded="xl" :class="isDark ? 'dialog-card-dark' : 'dialog-card-light'">
+          <v-card-title
+            :class="isDark ? 'dialog-header-dark' : 'dialog-header-light'"
+            class="d-flex align-center justify-space-between"
+          >
+            <div class="d-flex align-center ga-2">
+              <v-icon>mdi-receipt-text-outline</v-icon>
+              <span>Detail Transaksi</span>
+            </div>
+            <v-btn icon="mdi-close" variant="text" color="white" density="compact" @click="dialogTransactionDetail = false" />
+          </v-card-title>
+
+          <v-card-text class="pa-5" v-if="transactionDetailTarget">
+            <div class="d-flex align-center justify-space-between mb-3">
+              <div>
+                <div class="text-subtitle-1 font-weight-bold">
+                  {{ transactionDetailTarget.trx_number || `#${transactionDetailTarget.id}` }}
+                </div>
+                <div class="text-caption text-medium-emphasis">
+                  {{ getCustomerName(transactionDetailTarget) }}
+                </div>
+              </div>
+              <v-chip
+                size="small"
+                variant="flat"
+                :color="isVoidTransaction(transactionDetailTarget) ? 'error' : 'teal-darken-1'"
+                class="font-weight-bold"
+              >
+                <v-icon start size="14">
+                  {{ isVoidTransaction(transactionDetailTarget) ? 'mdi-cancel' : 'mdi-check-circle-outline' }}
+                </v-icon>
+                {{ isVoidTransaction(transactionDetailTarget) ? 'VOID' : 'AKTIF' }}
+              </v-chip>
+            </div>
+
+            <v-table density="compact" class="rounded-lg border mb-3">
+              <tbody>
+                <tr>
+                  <td class="text-medium-emphasis">Layanan</td>
+                  <td class="text-right font-weight-medium">
+                    {{ getServiceLabel(transactionDetailTarget.fulfillment_type) }}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="text-medium-emphasis">Qty & Harga</td>
+                  <td class="text-right font-weight-medium">
+                    {{ transactionDetailTarget.quantity ?? 0 }} tabung @
+                    {{ formatPrice(Number(transactionDetailTarget.amount) || 0) }}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="text-medium-emphasis">Total</td>
+                  <td class="text-right font-weight-bold">
+                    {{ formatPrice(Number(transactionDetailTarget.total) || 0) }}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="text-medium-emphasis">Pembayaran</td>
+                  <td class="text-right font-weight-medium">
+                    {{ getPaymentBadgeLabel(transactionDetailTarget) }}
+                  </td>
+                </tr>
+                <tr v-if="transactionDetailTarget.fulfillment">
+                  <td class="text-medium-emphasis">Sisa Pengiriman / Titip</td>
+                  <td class="text-right font-weight-medium">
+                    {{ transactionDetailTarget.fulfillment.sisa }} tabung
+                  </td>
+                </tr>
+                <tr v-if="isVoidTransaction(transactionDetailTarget)">
+                  <td class="text-medium-emphasis">Alasan Void</td>
+                  <td class="text-right font-weight-medium">
+                    {{ transactionDetailTarget.void_reason || '-' }}
+                  </td>
+                </tr>
+              </tbody>
+            </v-table>
+
+            <v-alert
+              v-if="isVoidTransaction(transactionDetailTarget)"
+              type="error"
+              variant="tonal"
+              density="compact"
+              rounded="lg"
+              class="mb-2"
+            >
+              Transaksi ini sudah VOID dan bersifat read-only.
+            </v-alert>
+
+            <v-alert
+              v-else-if="transactionDetailTarget.receivable?.id"
+              type="info"
+              variant="tonal"
+              density="compact"
+              rounded="lg"
+            >
+              Transaksi ini memiliki piutang. Void dilakukan dari halaman
+              <strong>Receivable</strong> agar status piutang dan turunannya sinkron.
+            </v-alert>
+
+            <v-alert
+              v-else-if="isAdmin"
+              type="warning"
+              variant="tonal"
+              density="compact"
+              rounded="lg"
+            >
+              Transaksi tunai tanpa piutang dapat di-void sebagai jalur darurat.
+              Stok tidak berubah otomatis; sesuaikan lewat Stock Adjustment.
+            </v-alert>
+          </v-card-text>
+
+          <v-divider />
+          <v-card-actions class="pa-4">
+            <v-btn
+              v-if="canVoidFromDetail(transactionDetailTarget)"
+              color="error"
+              variant="flat"
+              class="text-white font-weight-bold"
+              rounded="lg"
+              prepend-icon="mdi-cancel"
+              @click="openVoidFromDetail(transactionDetailTarget)"
+            >
+              Void Transaksi
+            </v-btn>
+            <v-spacer />
+            <v-btn variant="text" rounded="lg" @click="dialogTransactionDetail = false">Tutup</v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
+
+      <!-- ========== 4. DIALOG EDIT TRANSAKSI ========== -->
       <v-dialog v-model="DialogUpdate" max-width="600px" persistent>
         <v-card rounded="xl" :class="isDark ? 'dialog-card-dark' : 'dialog-card-light'">
           <v-card-title :class="isDark ? 'dialog-header-dark' : 'dialog-header-light'" class="d-flex align-center justify-space-between">
-            <div class="d-flex align-center">
-              <v-icon
-                start
-                :color="transactionUpdate.payment_method === 'PARTIAL' ? (isDark ? 'amber-accent-2' : 'amber-lighten-4') : ''"
-              >
-                {{ transactionUpdate.payment_method === 'PARTIAL' ? 'mdi-cash-minus' : 'mdi-update' }}
+            <div class="d-flex align-center ga-2">
+              <v-icon>
+                {{ transactionUpdate.payment_method === 'PARTIAL' ? 'mdi-cash-minus' : 'mdi-pencil-outline' }}
               </v-icon>
-              <span>Update Transaction</span>
+              <span>Ubah Transaksi</span>
             </div>
-            <v-chip
-              v-if="transactionUpdate.payment_method === 'PARTIAL'"
-              size="x-small"
-              color="amber-accent-2"
-              variant="flat"
-              class="text-black font-weight-bold"
-            >
-              <v-icon start size="12" color="amber-darken-4">mdi-cash-minus</v-icon>
-              Belum Lunas
-            </v-chip>
+            <div class="d-flex align-center ga-2">
+              <v-chip
+                size="small"
+                variant="flat"
+                color="white"
+                :class="`text-${getServiceColor(transactionUpdate.fulfillment_type)} font-weight-bold`"
+              >
+                <v-icon start size="14">{{ getServiceIcon(transactionUpdate.fulfillment_type) }}</v-icon>
+                {{ getServiceLabel(transactionUpdate.fulfillment_type) }}
+              </v-chip>
+              <v-btn icon="mdi-close" variant="text" color="white" density="compact" @click="close" />
+            </div>
           </v-card-title>
+
           <v-card-text class="pa-5">
-             <v-autocomplete
-                label="Customer"
-                v-model="transactionUpdate.customer_id"
-                variant="filled"
-                rounded="lg"
-                :items="customers"
-                item-title="customer_name"
-                item-value="id"
-                prepend-inner-icon="mdi-account-search-outline"
-                class="mb-4"
-              >
-                <template v-slot:item="{ props, item }">
-                  <v-list-item
-                    v-bind="props"
-                    :subtitle="item.raw.nik"
-                    :title="item.raw.customer_name"
-                  />
-                </template>
-              </v-autocomplete>
+            <v-autocomplete
+              v-model="transactionUpdate.customer_id"
+              :items="customers"
+              item-title="customer_name"
+              item-value="id"
+              label="Customer"
+              variant="outlined"
+              rounded="lg"
+              prepend-inner-icon="mdi-account-search-outline"
+              class="mb-3"
+            >
+              <template #item="{ props, item }">
+                <v-list-item
+                  v-bind="props"
+                  :subtitle="item.raw.nik"
+                  :title="item.raw.customer_name"
+                />
+              </template>
+            </v-autocomplete>
 
-              <v-number-input
-                label="Quantity"
-                v-model="transactionUpdate.quantity"
-                variant="filled"
-                rounded="lg"
-                controlVariant="split"
-                prepend-inner-icon="mdi-counter"
-                class="mb-4"
-              />
-
-              <v-textarea
-                label="Description"
-                v-model="transactionUpdate.description"
-                variant="filled"
-                rounded="lg"
-                rows="2"
-                prepend-inner-icon="mdi-note-text-outline"
-                class="mb-4"
-              />
-
-              <v-autocomplete
-                v-model="transactionUpdate.amount"
-                variant="filled"
-                rounded="lg"
-                :items="price"
-                item-title="name"
-                item-value="value"
-                label="Price"
-                hint="Click lock to edit"
-                :readonly="!isEditAmt"
-                persistent-hint
-                prepend-inner-icon="mdi-currency-usd"
-              >
-                <template v-slot:append>
-                  <v-icon
-                    :color="isEditAmt ? 'error' : 'success'"
-                    :icon="isEditAmt ? 'mdi-lock-open-variant-outline' : 'mdi-lock-outline'"
-                    @click="isEditAmt = !isEditAmt"
-                  />
-                </template>
-              </v-autocomplete>
-
-              <!-- Payment Method Section (Update) -->
-              <div class="mt-4 mb-3">
-                <v-select
-                  v-model="transactionUpdate.payment_method_id"
-                  :items="activePaymentMethods"
-                  item-title="name"
-                  item-value="id"
-                  label="Metode Pembayaran"
+            <v-row dense>
+              <v-col cols="12" sm="6">
+                <v-number-input
+                  v-model="transactionUpdate.quantity"
+                  label="Qty"
+                  :min="1"
                   variant="outlined"
-                  density="compact"
                   rounded="lg"
-                  prepend-inner-icon="mdi-credit-card-outline"
-                  hide-details
+                  control-variant="split"
                   class="mb-3"
                 />
-                <label class="text-caption font-weight-medium d-block mb-1" :style="{ color: isDark ? '#94a3b8' : '#64748b' }">
-                  Status Pembayaran
-                </label>
-                <v-btn-toggle
-                  v-model="transactionUpdate.payment_method"
-                  mandatory
-                  rounded="lg"
+              </v-col>
+              <v-col cols="12" sm="6">
+                <v-autocomplete
+                  v-model="transactionUpdate.amount"
+                  :items="price"
+                  item-title="name"
+                  item-value="value"
+                  label="Harga Satuan"
+                  :readonly="!isEditAmt"
                   variant="outlined"
-                  divided
-                  class="w-100"
-                  density="compact"
+                  rounded="lg"
+                  prepend-inner-icon="mdi-currency-usd"
+                  class="mb-3"
                 >
-                  <v-btn
-                    value="CASH"
-                    class="flex-grow-1"
-                    :color="transactionUpdate.payment_method === 'CASH' ? 'cyan-darken-1' : undefined"
-                    :variant="transactionUpdate.payment_method === 'CASH' ? 'flat' : 'outlined'"
-                  >
+                  <template #append-inner>
                     <v-icon
-                      start
-                      size="16"
-                      :color="transactionUpdate.payment_method === 'CASH' ? 'white' : (isDark ? 'cyan-accent-3' : 'cyan-darken-2')"
+                      size="18"
+                      :color="isEditAmt ? 'error' : 'success'"
+                      :icon="isEditAmt ? 'mdi-lock-open-variant-outline' : 'mdi-lock-outline'"
+                      class="cursor-pointer"
+                      @click.stop="isEditAmt = !isEditAmt"
+                    />
+                  </template>
+                </v-autocomplete>
+              </v-col>
+            </v-row>
+
+            <v-text-field
+              v-model="transactionUpdate.description"
+              label="Catatan"
+              variant="outlined"
+              rounded="lg"
+              prepend-inner-icon="mdi-note-text-outline"
+              class="mb-4"
+            />
+
+            <v-select
+              v-model="transactionUpdate.payment_method_id"
+              :items="activePaymentMethods"
+              item-title="name"
+              item-value="id"
+              label="Cara Bayar"
+              variant="outlined"
+              density="compact"
+              rounded="lg"
+              prepend-inner-icon="mdi-credit-card-outline"
+              hide-details
+              class="mb-3"
+            />
+
+            <label class="text-caption font-weight-medium d-block mb-1" :style="{ color: isDark ? '#94a3b8' : '#64748b' }">
+              Status Pembayaran
+            </label>
+            <v-btn-toggle
+              v-model="transactionUpdate.payment_method"
+              mandatory
+              rounded="lg"
+              variant="outlined"
+              divided
+              class="w-100 mb-3"
+              density="compact"
+            >
+              <v-btn
+                value="CASH"
+                class="flex-grow-1 text-none"
+                :color="transactionUpdate.payment_method === 'CASH' ? 'teal-darken-1' : undefined"
+                :variant="transactionUpdate.payment_method === 'CASH' ? 'flat' : 'outlined'"
+              >
+                <v-icon start size="16">mdi-cash-check</v-icon>
+                Lunas
+              </v-btn>
+              <v-btn
+                value="PARTIAL"
+                class="flex-grow-1 text-none"
+                :color="transactionUpdate.payment_method === 'PARTIAL' ? 'amber-darken-3' : undefined"
+                :variant="transactionUpdate.payment_method === 'PARTIAL' ? 'flat' : 'outlined'"
+              >
+                <v-icon start size="16">mdi-cash-minus</v-icon>
+                Bayar Bertahap
+              </v-btn>
+            </v-btn-toggle>
+
+            <v-expand-transition>
+              <div
+                v-if="transactionUpdate.payment_method === 'PARTIAL'"
+                class="pa-3 rounded-lg"
+                :class="isDark ? 'partial-box--dark' : 'partial-box--light'"
+              >
+                <div class="d-flex justify-space-between text-caption mb-1">
+                  <span>Total Tagihan:</span>
+                  <strong>{{ formatPrice(calculatedUpdateTotal) }}</strong>
+                </div>
+
+                <div class="d-flex justify-space-between align-center mb-1">
+                  <label class="text-caption font-weight-medium">Nominal Dibayar (DP)</label>
+                  <div class="d-flex ga-1">
+                    <v-btn
+                      variant="text"
+                      size="x-small"
+                      color="amber-darken-3"
+                      density="compact"
+                      @click="transactionUpdate.paid_amount = 0"
                     >
-                      mdi-cash-check
-                    </v-icon>
-                    Lunas
-                  </v-btn>
-                  <v-btn
-                    value="PARTIAL"
-                    class="flex-grow-1"
-                    :color="transactionUpdate.payment_method === 'PARTIAL' ? 'amber-darken-3' : undefined"
-                    :variant="transactionUpdate.payment_method === 'PARTIAL' ? 'flat' : 'outlined'"
-                  >
-                    <v-icon
-                      start
-                      size="16"
-                      :color="transactionUpdate.payment_method === 'PARTIAL' ? 'white' : (isDark ? 'amber-accent-3' : 'amber-darken-3')"
+                      Rp 0
+                    </v-btn>
+                    <v-btn
+                      variant="tonal"
+                      size="x-small"
+                      color="teal"
+                      density="compact"
+                      @click="onPayInFullUpdate"
                     >
-                      mdi-cash-minus
-                    </v-icon>
-                    Tempo / Cicil
-                  </v-btn>
-                </v-btn-toggle>
-              </div>
-
-              <v-expand-transition>
-                <div
-                  v-if="transactionUpdate.payment_method === 'PARTIAL'"
-                  class="pa-3 rounded-lg mb-3"
-                  :class="isDark ? 'partial-box--dark' : 'partial-box--light'"
-                >
-                  <div class="d-flex align-center justify-space-between mb-2">
-                    <span class="text-caption font-weight-bold" :class="isDark ? 'text-amber-accent-2' : 'text-amber-darken-4'">
-                      <v-icon size="16" start :color="isDark ? 'amber-accent-3' : 'amber-darken-3'">mdi-cash-minus</v-icon>
-                      Sisa Piutang (Belum Lunas)
-                    </span>
-                    <v-chip size="x-small" color="amber-darken-3" variant="tonal" class="font-weight-bold">
-                      Receivable
-                    </v-chip>
-                  </div>
-                  <div class="d-flex justify-space-between text-caption mb-1">
-                    <span>Total Tagihan:</span>
-                    <strong>{{ formatPrice(calculatedUpdateTotal) }}</strong>
-                  </div>
-
-                  <div class="d-flex justify-space-between align-center mb-1">
-                    <label class="text-caption font-weight-medium">Bayar Sekarang (DP)</label>
-                    <div class="d-flex ga-1">
-                      <v-btn
-                        variant="text"
-                        size="x-small"
-                        color="amber-darken-3"
-                        density="compact"
-                        @click="transactionUpdate.paid_amount = 0"
-                      >
-                        Rp 0 (Tempo)
-                      </v-btn>
-                      <v-btn
-                        variant="tonal"
-                        size="x-small"
-                        color="teal"
-                        density="compact"
-                        @click="onPayInFullUpdate"
-                      >
-                        <v-icon start size="12">mdi-check-all</v-icon>
-                        Bayar Lunas
-                      </v-btn>
-                    </div>
-                  </div>
-                  <v-text-field
-                    v-model.number="transactionUpdate.paid_amount"
-                    type="number"
-                    placeholder="0"
-                    density="compact"
-                    variant="outlined"
-                    rounded="lg"
-                    prepend-inner-icon="mdi-currency-usd"
-                    min="0"
-                    :max="calculatedUpdateTotal"
-                    hide-details
-                    class="mb-2"
-                  />
-
-                  <div class="d-flex justify-space-between text-caption font-weight-bold pt-1" style="border-top: 1px dashed rgba(148, 163, 184, 0.3);">
-                    <span>Sisa Piutang:</span>
-                    <span class="text-red-darken-1">{{ formatPrice(remainingUpdateReceivable) }}</span>
+                      <v-icon start size="12">mdi-check-all</v-icon>
+                      Bayar Lunas
+                    </v-btn>
                   </div>
                 </div>
-              </v-expand-transition>
+                <v-text-field
+                  v-model.number="transactionUpdate.paid_amount"
+                  type="number"
+                  placeholder="0"
+                  density="compact"
+                  variant="outlined"
+                  rounded="lg"
+                  prefix="Rp"
+                  min="0"
+                  :max="calculatedUpdateTotal"
+                  hide-details
+                  class="mb-2"
+                />
+                <div class="d-flex justify-space-between text-caption font-weight-bold">
+                  <span>Sisa Tagihan:</span>
+                  <span class="text-red-darken-1">{{ formatPrice(remainingUpdateReceivable) }}</span>
+                </div>
+              </div>
+            </v-expand-transition>
           </v-card-text>
-          <v-card-actions class="pa-4">
+
+          <v-card-actions class="pa-4 pt-0">
             <v-spacer />
-            <v-btn @click="close" rounded="lg">Cancel</v-btn>
+            <v-btn variant="text" rounded="lg" @click="close">Batal</v-btn>
             <v-btn
               color="cyan-darken-1"
-              class="text-white"
+              variant="flat"
+              class="text-white font-weight-bold"
               :disabled="isUpdateDisabled"
               :loading="loadingButtonUpdate"
-              @click="onCreateTransaction"
               rounded="lg"
+              prepend-icon="mdi-content-save-edit"
+              @click="onCreateTransaction"
             >
-              <v-icon left>mdi-content-save-edit</v-icon>
-              Update
+              Simpan Perubahan
             </v-btn>
           </v-card-actions>
         </v-card>
       </v-dialog>
 
+      <!-- ========== 4b. DIALOG VOID TRANSAKSI ========== -->
+      <v-dialog v-model="DialogVoid" max-width="480px" persistent>
+        <v-card rounded="xl" :class="isDark ? 'dialog-card-dark' : 'dialog-card-light'">
+          <v-card-title class="d-flex align-center justify-space-between pa-4 bg-error text-white">
+            <div class="d-flex align-center ga-2">
+              <v-icon>mdi-cancel</v-icon>
+              <span>Void Transaksi</span>
+            </div>
+            <v-btn icon="mdi-close" variant="text" color="white" density="compact" :disabled="loadingVoid" @click="closeVoidDialog" />
+          </v-card-title>
+
+          <v-card-text class="pa-5">
+            <v-alert type="warning" variant="tonal" density="compact" rounded="lg" class="mb-3">
+              Transaksi <strong>{{ voidTarget?.trx_number || `#${voidTarget?.id ?? '-'}` }}</strong>
+              akan di-void. Pengiriman / titip yang belum selesai dan piutang terkait akan ikut dibatalkan.
+              <strong>Stok fisik tidak berubah otomatis</strong>; sesuaikan manual lewat Stock Adjustment.
+            </v-alert>
+
+            <v-alert
+              v-if="voidPaidAmount > 0"
+              type="error"
+              variant="tonal"
+              density="compact"
+              rounded="lg"
+              class="mb-3"
+            >
+              Transaksi ini sudah memiliki pembayaran sebesar
+              <strong>{{ formatPrice(voidPaidAmount) }}</strong>.
+              Pembayaran tetap tersimpan sebagai histori dan piutang akan di-void.
+            </v-alert>
+
+            <v-textarea
+              v-model="voidReason"
+              label="Alasan void (opsional)"
+              placeholder="Misal: salah input customer, transaksi batal, dll."
+              rows="2"
+              variant="outlined"
+              density="comfortable"
+              rounded="lg"
+              hide-details
+            />
+          </v-card-text>
+
+          <v-card-actions class="pa-4 pt-0">
+            <v-spacer />
+            <v-btn variant="text" rounded="lg" :disabled="loadingVoid" @click="closeVoidDialog">Batal</v-btn>
+            <v-btn
+              color="error"
+              variant="flat"
+              class="text-white font-weight-bold"
+              rounded="lg"
+              prepend-icon="mdi-cancel"
+              :loading="loadingVoid"
+              @click="onSubmitVoid"
+            >
+              Void Transaksi
+            </v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
+
+      <!-- ========== 5. DIALOG PILIH TANGGAL ========== -->
       <v-dialog v-model="DialogDate" max-width="400px" persistent>
         <v-card rounded="xl" :class="isDark ? 'dialog-card-dark' : 'dialog-card-light'">
-          <v-card-title :class="isDark ? 'dialog-header-dark' : 'dialog-header-light'">
-            <v-icon start>mdi-calendar-search</v-icon>
-            Select Date
+          <v-card-title :class="isDark ? 'dialog-header-dark' : 'dialog-header-light'" class="d-flex align-center justify-space-between">
+            <div class="d-flex align-center">
+              <v-icon start>mdi-calendar-search</v-icon>
+              <span>Pilih Tanggal</span>
+            </div>
+            <v-btn icon="mdi-close" variant="text" color="white" density="compact" @click="DialogDate = false" />
           </v-card-title>
           <v-card-text class="pa-0">
             <v-date-picker
               v-model="pickDate"
               color="cyan-darken-2"
-              @update:model-value="getTransactionByDate(); DialogDate = false"
               show-adjacent-months
               width="400"
+              @update:model-value="onGetTransactionByDate(); DialogDate = false"
             />
           </v-card-text>
         </v-card>
       </v-dialog>
 
+      <!-- ========== 6. MODAL AKSI CEPAT ANTAR (KIRIM) ========== -->
+      <v-dialog v-model="dialogPemenuhan" max-width="520px" persistent>
+        <v-card rounded="xl" :class="isDark ? 'dialog-card-dark' : 'dialog-card-light'">
+          <v-card-title class="d-flex align-center justify-space-between pa-4 bg-indigo-darken-2 text-white">
+            <div class="d-flex align-center ga-2">
+              <v-icon>mdi-truck-check-outline</v-icon>
+              <span>Catat Pengantaran Tabung</span>
+            </div>
+            <v-btn icon="mdi-close" variant="text" color="white" density="compact" @click="dialogPemenuhan = false" />
+          </v-card-title>
+
+          <v-card-text class="pa-5">
+            <v-alert type="info" variant="tonal" density="compact" rounded="lg" class="mb-3">
+              Customer: <strong>{{ activePengiriman?.customer?.customer_name || '-' }}</strong><br />
+              Item: <strong>{{ activePengiriman?.item?.item_name || '-' }}</strong><br />
+              Sisa belum diantar: <strong>{{ activePengiriman?.sisa ?? 0 }} tabung</strong>
+            </v-alert>
+
+            <v-alert
+              v-if="pemenuhanNonFieldErrors.length"
+              type="error"
+              variant="tonal"
+              rounded="lg"
+              class="mb-3"
+            >
+              <div v-for="(err, idx) in pemenuhanNonFieldErrors" :key="idx">{{ err }}</div>
+            </v-alert>
+
+            <div class="d-flex align-center ga-2 mb-2">
+              <v-text-field
+                v-model.number="pemenuhanForm.jumlah"
+                type="number"
+                min="1"
+                :max="activePengiriman?.sisa"
+                label="Jumlah Diantar Sekarang *"
+                variant="outlined"
+                density="comfortable"
+                rounded="lg"
+                :error-messages="pemenuhanFieldErrors.jumlah"
+                class="flex-grow-1"
+              />
+              <v-btn
+                variant="tonal"
+                color="indigo-darken-2"
+                rounded="lg"
+                class="mb-5"
+                @click="onFillAllKirimSisa"
+              >
+                Semua Sisa
+              </v-btn>
+            </div>
+
+            <v-text-field
+              v-model="pemenuhanForm.tanggal_pemenuhan"
+              type="date"
+              label="Tanggal Pengantaran *"
+              variant="outlined"
+              density="comfortable"
+              rounded="lg"
+              :error-messages="pemenuhanFieldErrors.tanggal_pemenuhan"
+              class="mb-2"
+            />
+
+            <v-textarea
+              v-model="pemenuhanForm.catatan"
+              label="Catatan (opsional)"
+              rows="2"
+              variant="outlined"
+              density="comfortable"
+              rounded="lg"
+              :error-messages="pemenuhanFieldErrors.catatan"
+              class="mb-2"
+            />
+
+            <v-sheet v-if="kirimRemainingAmount > 0" variant="tonal" rounded="lg" class="pa-3">
+              <div class="d-flex align-center ga-2 mb-1">
+                <v-icon color="orange-darken-3" size="20">mdi-cash-clock</v-icon>
+                <span class="font-weight-bold">Pembayaran Tagihan</span>
+                <v-spacer />
+                <v-chip size="x-small" variant="tonal" color="orange-darken-3">
+                  Sisa {{ formatPrice(kirimRemainingAmount) }}
+                </v-chip>
+              </div>
+
+              <v-checkbox
+                v-model="kirimPaymentForm.enabled"
+                label="Sekaligus catat pembayaran"
+                density="compact"
+                hide-details
+                color="indigo-darken-2"
+                @update:model-value="onToggleKirimPayment(kirimRemainingAmount)"
+              />
+
+              <template v-if="kirimPaymentForm.enabled">
+                <v-row dense class="mt-2">
+                  <v-col cols="12" sm="6">
+                    <v-text-field
+                      v-model.number="kirimPaymentForm.amount"
+                      type="number"
+                      min="1"
+                      :max="kirimRemainingAmount"
+                      label="Nominal Bayar"
+                      prefix="Rp"
+                      variant="outlined"
+                      density="comfortable"
+                      rounded="lg"
+                      :error-messages="pemenuhanFieldErrors['payment.amount']"
+                    />
+                  </v-col>
+                  <v-col cols="12" sm="6">
+                    <v-select
+                      v-model="kirimPaymentForm.payment_method_id"
+                      :items="kirimPaymentMethodOptions"
+                      item-title="title"
+                      item-value="value"
+                      label="Cara Bayar"
+                      variant="outlined"
+                      density="comfortable"
+                      rounded="lg"
+                      :error-messages="pemenuhanFieldErrors['payment.payment_method_id']"
+                    />
+                  </v-col>
+                </v-row>
+              </template>
+            </v-sheet>
+            <v-chip
+              v-else
+              size="small"
+              variant="tonal"
+              color="teal-darken-2"
+              prepend-icon="mdi-check-circle-outline"
+            >
+              Tagihan Sudah Lunas
+            </v-chip>
+          </v-card-text>
+
+          <v-card-actions class="pa-4 pt-0">
+            <v-spacer />
+            <v-btn variant="text" rounded="lg" :disabled="loadingKirimAction" @click="dialogPemenuhan = false">
+              Batal
+            </v-btn>
+            <v-btn
+              color="indigo-darken-2"
+              variant="flat"
+              class="text-white font-weight-bold"
+              rounded="lg"
+              :loading="loadingKirimAction"
+              :disabled="loadingKirimAction || !pemenuhanForm.jumlah || pemenuhanForm.jumlah < 1"
+              @click="onSubmitAntar"
+            >
+              Konfirmasi Antar
+            </v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
+
+      <!-- ========== 7. MODAL AKSI CEPAT AMBIL (TITIP) ========== -->
+      <v-dialog v-model="dialogPengambilan" max-width="520px" persistent>
+        <v-card rounded="xl" :class="isDark ? 'dialog-card-dark' : 'dialog-card-light'">
+          <v-card-title class="d-flex align-center justify-space-between pa-4 bg-orange-darken-3 text-white">
+            <div class="d-flex align-center ga-2">
+              <v-icon>mdi-package-down</v-icon>
+              <span>Catat Pengambilan Tabung</span>
+            </div>
+            <v-btn icon="mdi-close" variant="text" color="white" density="compact" @click="dialogPengambilan = false" />
+          </v-card-title>
+
+          <v-card-text class="pa-5">
+            <v-alert type="info" variant="tonal" density="compact" rounded="lg" class="mb-3">
+              Customer: <strong>{{ activeTitip?.customer?.customer_name || '-' }}</strong><br />
+              Item: <strong>{{ activeTitip?.item?.item_name || '-' }}</strong><br />
+              Sisa belum diambil: <strong>{{ activeTitip?.sisa ?? 0 }} tabung</strong>
+            </v-alert>
+
+            <v-alert
+              v-if="pengambilanNonFieldErrors.length"
+              type="error"
+              variant="tonal"
+              rounded="lg"
+              class="mb-3"
+            >
+              <div v-for="(err, idx) in pengambilanNonFieldErrors" :key="idx">{{ err }}</div>
+            </v-alert>
+
+            <div class="d-flex align-center ga-2 mb-2">
+              <v-text-field
+                v-model.number="pengambilanForm.jumlah"
+                type="number"
+                min="1"
+                :max="activeTitip?.sisa"
+                label="Jumlah Diambil Sekarang *"
+                variant="outlined"
+                density="comfortable"
+                rounded="lg"
+                :error-messages="pengambilanFieldErrors.jumlah"
+                class="flex-grow-1"
+              />
+              <v-btn
+                variant="tonal"
+                color="orange-darken-3"
+                rounded="lg"
+                class="mb-5"
+                @click="onFillAllTitipSisa"
+              >
+                Semua Sisa
+              </v-btn>
+            </div>
+
+            <v-text-field
+              v-model="pengambilanForm.tanggal_ambil"
+              type="date"
+              label="Tanggal Pengambilan *"
+              variant="outlined"
+              density="comfortable"
+              rounded="lg"
+              :error-messages="pengambilanFieldErrors.tanggal_ambil"
+              class="mb-2"
+            />
+
+            <v-textarea
+              v-model="pengambilanForm.catatan"
+              label="Catatan (opsional)"
+              rows="2"
+              variant="outlined"
+              density="comfortable"
+              rounded="lg"
+              :error-messages="pengambilanFieldErrors.catatan"
+              class="mb-2"
+            />
+
+            <v-sheet v-if="titipRemainingAmount > 0" variant="tonal" rounded="lg" class="pa-3">
+              <div class="d-flex align-center ga-2 mb-1">
+                <v-icon color="orange-darken-3" size="20">mdi-cash-clock</v-icon>
+                <span class="font-weight-bold">Pembayaran Tagihan</span>
+                <v-spacer />
+                <v-chip size="x-small" variant="tonal" color="orange-darken-3">
+                  Sisa {{ formatPrice(titipRemainingAmount) }}
+                </v-chip>
+              </div>
+
+              <v-checkbox
+                v-model="titipPaymentForm.enabled"
+                label="Sekaligus catat pembayaran"
+                density="compact"
+                hide-details
+                color="orange-darken-3"
+                @update:model-value="onToggleTitipPayment(titipRemainingAmount)"
+              />
+
+              <template v-if="titipPaymentForm.enabled">
+                <v-row dense class="mt-2">
+                  <v-col cols="12" sm="6">
+                    <v-text-field
+                      v-model.number="titipPaymentForm.amount"
+                      type="number"
+                      min="1"
+                      :max="titipRemainingAmount"
+                      label="Nominal Bayar"
+                      prefix="Rp"
+                      variant="outlined"
+                      density="comfortable"
+                      rounded="lg"
+                      :error-messages="pengambilanFieldErrors['payment.amount']"
+                    />
+                  </v-col>
+                  <v-col cols="12" sm="6">
+                    <v-select
+                      v-model="titipPaymentForm.payment_method_id"
+                      :items="titipPaymentMethodOptions"
+                      item-title="title"
+                      item-value="value"
+                      label="Cara Bayar"
+                      variant="outlined"
+                      density="comfortable"
+                      rounded="lg"
+                      :error-messages="pengambilanFieldErrors['payment.payment_method_id']"
+                    />
+                  </v-col>
+                </v-row>
+              </template>
+            </v-sheet>
+            <v-chip
+              v-else
+              size="small"
+              variant="tonal"
+              color="teal-darken-2"
+              prepend-icon="mdi-check-circle-outline"
+            >
+              Tagihan Sudah Lunas
+            </v-chip>
+          </v-card-text>
+
+          <v-card-actions class="pa-4 pt-0">
+            <v-spacer />
+            <v-btn variant="text" rounded="lg" :disabled="loadingTitipAction" @click="dialogPengambilan = false">
+              Batal
+            </v-btn>
+            <v-btn
+              color="orange-darken-3"
+              variant="flat"
+              class="text-white font-weight-bold"
+              rounded="lg"
+              :loading="loadingTitipAction"
+              :disabled="loadingTitipAction || !pengambilanForm.jumlah || pengambilanForm.jumlah < 1"
+              @click="onSubmitAmbil"
+            >
+              Simpan Pengambilan
+            </v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
     </v-container>
 
-    <!-- Error & Success Snackbars -->
-    <SnackbarError :messages="validationErrorMessages" v-model="validationShowError" :timeout="2000" />
-    <SnackbarSuccess v-model="hasSaved" message="Action completed successfully!" :timeout="2000" />
+    <!-- ========== SNACKBARS ========== -->
+    <SnackbarError :messages="validationErrorMessages" v-model="validationShowError" :timeout="3000" />
+    <SnackbarError :messages="kirimSnackbarError.messages" v-model="kirimSnackbarError.show" :timeout="4000" />
+    <SnackbarError :messages="titipSnackbarError.messages" v-model="titipSnackbarError.show" :timeout="4000" />
+    <SnackbarSuccess v-model="hasSaved" message="Transaksi berhasil disimpan!" :timeout="2500" />
+    <SnackbarSuccess
+      v-model="voidSnackbarSuccess"
+      message="Transaksi berhasil di-void. Jangan lupa sesuaikan stok fisik via Stock Adjustment."
+      :timeout="5000"
+    />
+    <SnackbarSuccess v-model="kirimSnackbarSuccess.show" :message="kirimSnackbarSuccess.message" :timeout="3000" />
+    <SnackbarSuccess v-model="titipSnackbarSuccess.show" :message="titipSnackbarSuccess.message" :timeout="3000" />
 
     <v-snackbar
       v-model="warningShow"
@@ -701,13 +1428,13 @@
           </div>
         </div>
       </div>
-      <template v-slot:actions>
+      <template #actions>
         <v-btn variant="text" color="white" @click="warningShow = false">Tutup</v-btn>
       </template>
     </v-snackbar>
-
   </div>
 </template>
+
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { VNumberInput } from 'vuetify/lib/labs/components.mjs';
@@ -717,85 +1444,454 @@ import { useMasterItem } from '@/composables/useMasterItem';
 import { useGlobal } from '@/composables/useGlobal';
 import { useAuth } from '@/composables/useAuth';
 import { usePaymentMethod } from '@/composables/usePaymentMethod';
+import { usePengiriman } from '@/composables/usePengiriman';
+import { useTitipTabung } from '@/composables/useTitipTabung';
 import { SnackbarError, SnackbarSuccess } from '@/components/globalComponent';
+import type { FulfillmentType, Pengiriman, TitipTabung, Transaction } from '@/types';
 
-  /* -----------------------------------------------------*
-   * COMPOSABLES                                          *
-   * ---------------------------------------------------- */
+type QuickFilterType = 'ALL' | 'STANDARD' | 'KIRIM' | 'TITIP' | 'UNPAID';
+
 const {
   formatPrice,
-
   validationErrorMessages,
   validationShowError,
   validationError,
 } = useGlobal();
 
 const {
-    theme,
-
-    // state
-    search,
-    editedIndex,
-    transactionData,
-    transactionUpdate,
-    DialogDate,
-    DialogUpdate,
-    isEditAmt,
-    isEditing,
-    isSend,
-    hasSaved,
-    transactionWarnings,
-    loadingButtonSave,
-    loadingButtonUpdate,
-    fieldDisabled,
-
-    // headers
-    headersLocal,
-
-    // date filter
-    dateTitle,
-    pickDate,
-
-    // static
-    price,
-
-    // computed
-    transactions,
-    loading,
-    isSaveDisabled,
-    isUpdateDisabled,
-    calculatedTotal,
-    remainingReceivable,
-    calculatedUpdateTotal,
-    remainingUpdateReceivable,
-
-    // utility functions
-    getColorByDescription,
-    getDateOptions,
-    isPartialPayment,
-
-    resetTransactionData,
-
-    // actions
-    createTransaction,
-    editTransaction,
-    close,
-    // checkIsSend,
-    getTransactionByDate,
-    fetchOustandingTransaction,
-
-    fulfillmentOptions,
-    onFulfillmentTypeChange,
+  theme,
+  search,
+  editedIndex,
+  transactionData,
+  transactionUpdate,
+  DialogDate,
+  DialogUpdate,
+  DialogVoid,
+  voidTarget,
+  voidReason,
+  loadingVoid,
+  isEditAmt,
+  isEditing,
+  hasSaved,
+  transactionWarnings,
+  loadingButtonSave,
+  loadingButtonUpdate,
+  fieldDisabled,
+  dateTitle,
+  pickDate,
+  price,
+  transactions,
+  loading,
+  isSaveDisabled,
+  isUpdateDisabled,
+  calculatedTotal,
+  remainingReceivable,
+  calculatedUpdateTotal,
+  remainingUpdateReceivable,
+  getColorByDescription,
+  getDateOptions,
+  isPartialPayment,
+  isVoidTransaction,
+  resetTransactionData,
+  createTransaction,
+  editTransaction,
+  close,
+  openVoidDialog,
+  closeVoidDialog,
+  submitVoid,
+  getTransactionByDate,
+  fetchOustandingTransaction,
+  onFulfillmentTypeChange,
 } = useTransaction();
 
 const isDark = computed(() => theme.global.current.value.dark);
 const { isAdmin } = useAuth();
-const {
-  activePaymentMethods,
-  loadActivePaymentMethods,
-} = usePaymentMethod();
-const warningShow = ref(false);
+const { activePaymentMethods, loadActivePaymentMethods } = usePaymentMethod();
+const { customers, loadCustomerData, loadTopCustomerTransaction } = useCustomer();
+const { mItemsGasIsi, loadMitemGasIsi } = useMasterItem();
 
+// Composable untuk aksi cepat Antar (KIRIM)
+const {
+  dialogPemenuhan,
+  activeItem: activePengiriman,
+  pemenuhanForm,
+  pemenuhanFieldErrors,
+  pemenuhanNonFieldErrors,
+  paymentForm: kirimPaymentForm,
+  paymentMethodOptions: kirimPaymentMethodOptions,
+  loadingAction: loadingKirimAction,
+  snackbarSuccess: kirimSnackbarSuccess,
+  snackbarError: kirimSnackbarError,
+  openPemenuhanDialog,
+  onFillSemuaSisa: onFillAllKirimSisa,
+  onTogglePayment: onToggleKirimPayment,
+  submitPemenuhan,
+} = usePengiriman();
+
+// Composable untuk aksi cepat Ambil (TITIP)
+const {
+  dialogPengambilan,
+  activeItem: activeTitip,
+  pengambilanForm,
+  pengambilanFieldErrors,
+  pengambilanNonFieldErrors,
+  paymentForm: titipPaymentForm,
+  paymentMethodOptions: titipPaymentMethodOptions,
+  loadingAction: loadingTitipAction,
+  snackbarSuccess: titipSnackbarSuccess,
+  snackbarError: titipSnackbarError,
+  openPengambilanDialog,
+  onFillSemuaSisa: onFillAllTitipSisa,
+  onTogglePayment: onToggleTitipPayment,
+  submitPengambilan,
+} = useTitipTabung();
+
+const warningShow = ref(false);
+const voidSnackbarSuccess = ref(false);
+const activeQuickFilter = ref<QuickFilterType>('ALL');
+const dialogTransactionDetail = ref(false);
+const transactionDetailTarget = ref<Transaction | null>(null);
+
+const openTransactionDetail = (item: Transaction) => {
+  transactionDetailTarget.value = item;
+  dialogTransactionDetail.value = true;
+};
+
+const canVoidFromDetail = (item: Transaction | null): boolean =>
+  Boolean(
+    isAdmin.value &&
+    item &&
+    !isVoidTransaction(item) &&
+    !item.receivable?.id
+  );
+
+const openVoidFromDetail = (item: Transaction | null) => {
+  if (!item) return;
+  dialogTransactionDetail.value = false;
+  openVoidDialog(item);
+};
+
+const posFulfillmentOptions: Array<{
+  shortLabel: string;
+  value: FulfillmentType;
+  icon: string;
+  color: string;
+}> = [
+  { shortLabel: 'Ambil Langsung', value: 'STANDARD', icon: 'mdi-store-check-outline', color: 'teal-darken-2' },
+  { shortLabel: 'Kirim', value: 'KIRIM', icon: 'mdi-truck-delivery-outline', color: 'indigo-darken-2' },
+  { shortLabel: 'Titip', value: 'TITIP', icon: 'mdi-gas-cylinder', color: 'orange-darken-3' },
+];
+
+const tableHeaders = [
+  { title: 'No. Transaksi', key: 'trx_number', sortable: false },
+  { title: 'Customer', key: 'customer_name', sortable: false },
+  { title: 'Layanan', key: 'fulfillment_type', sortable: false },
+  { title: 'Qty & Harga', key: 'quantity', sortable: false },
+  { title: 'Total', key: 'total', align: 'end' as const, sortable: false },
+  { title: 'Pembayaran', key: 'payment_method', align: 'center' as const, sortable: false },
+  { title: 'Catatan', key: 'description', align: 'center' as const, sortable: false },
+  { title: 'Actions', key: 'actions', align: 'center' as const, sortable: false },
+];
+
+const getCustomerName = (item: Transaction): string =>
+  item.customer?.customer_name || item.customer?.name || '-';
+
+const getRemainingReceivableAmount = (item: Transaction): number => {
+  if (item.receivable?.remaining_amount !== undefined && item.receivable?.remaining_amount !== null) {
+    return Math.max(Number(item.receivable.remaining_amount) || 0, 0);
+  }
+  const total = Number(item.total) || (Number(item.amount) || 0) * (Number(item.quantity) || 0);
+  const paid = item.paid_amount !== undefined && item.paid_amount !== null ? Number(item.paid_amount) : total;
+  return Math.max(total - paid, 0);
+};
+
+// KPI Harian dari data tanggal terpilih
+const kpiSummary = computed(() => {
+  let totalOmzet = 0;
+  let totalTabung = 0;
+  let belumLunasCount = 0;
+  let pendingFulfillmentCount = 0;
+
+  for (const tx of transactions.value) {
+    if (isVoidTransaction(tx)) {
+      continue;
+    }
+
+    totalOmzet += Number(tx.total) || 0;
+    totalTabung += Number(tx.quantity) || 0;
+
+    if (isPartialPayment(tx) || getRemainingReceivableAmount(tx) > 0) {
+      belumLunasCount += 1;
+    }
+
+    if (
+      tx.fulfillment &&
+      (tx.fulfillment.type === 'KIRIM' || tx.fulfillment.type === 'TITIP') &&
+      Number(tx.fulfillment.sisa) > 0
+    ) {
+      pendingFulfillmentCount += 1;
+    }
+  }
+
+  return {
+    totalOmzet,
+    totalTabung,
+    belumLunasCount,
+    pendingFulfillmentCount,
+  };
+});
+
+// Filter cepat + search client-side
+const quickFilterOptions = computed<
+  Array<{ label: string; value: QuickFilterType; color: string; icon?: string; count: number }>
+>(() => {
+  const list = transactions.value;
+  return [
+    { label: 'Semua', value: 'ALL', color: 'cyan-darken-2', count: list.length },
+    {
+      label: 'Ambil Langsung',
+      value: 'STANDARD',
+      color: 'teal-darken-2',
+      icon: 'mdi-store-check-outline',
+      count: list.filter((t) => (t.fulfillment_type || 'STANDARD') === 'STANDARD').length,
+    },
+    {
+      label: 'Kirim',
+      value: 'KIRIM',
+      color: 'indigo-darken-2',
+      icon: 'mdi-truck-delivery-outline',
+      count: list.filter((t) => t.fulfillment_type === 'KIRIM').length,
+    },
+    {
+      label: 'Titip',
+      value: 'TITIP',
+      color: 'orange-darken-3',
+      icon: 'mdi-gas-cylinder',
+      count: list.filter((t) => t.fulfillment_type === 'TITIP').length,
+    },
+    {
+      label: 'Belum Lunas',
+      value: 'UNPAID',
+      color: 'amber-darken-3',
+      icon: 'mdi-cash-clock',
+      count: list.filter((t) => !isVoidTransaction(t) && (isPartialPayment(t) || getRemainingReceivableAmount(t) > 0)).length,
+    },
+  ];
+});
+
+const filteredTransactions = computed(() => {
+  let list = transactions.value;
+
+  if (activeQuickFilter.value === 'STANDARD') {
+    list = list.filter((t) => (t.fulfillment_type || 'STANDARD') === 'STANDARD');
+  } else if (activeQuickFilter.value === 'KIRIM') {
+    list = list.filter((t) => t.fulfillment_type === 'KIRIM');
+  } else if (activeQuickFilter.value === 'TITIP') {
+    list = list.filter((t) => t.fulfillment_type === 'TITIP');
+  } else if (activeQuickFilter.value === 'UNPAID') {
+    list = list.filter((t) => !isVoidTransaction(t) && (isPartialPayment(t) || getRemainingReceivableAmount(t) > 0));
+  }
+
+  const q = search.value.trim().toLowerCase();
+  if (q) {
+    list = list.filter((t) => {
+      const cust = getCustomerName(t).toLowerCase();
+      const trx = String(t.trx_number || `#${t.id ?? ''}`).toLowerCase();
+      const desc = String(t.description || '').toLowerCase();
+      return cust.includes(q) || trx.includes(q) || desc.includes(q);
+    });
+  }
+
+  return list;
+});
+
+// Helper tampilan kolom Layanan & Fulfillment
+const getServiceColor = (type?: FulfillmentType): string => {
+  if (type === 'KIRIM') return 'indigo-darken-2';
+  if (type === 'TITIP') return 'orange-darken-3';
+  return 'teal-darken-2';
+};
+
+const getServiceIcon = (type?: FulfillmentType): string => {
+  if (type === 'KIRIM') return 'mdi-truck-delivery-outline';
+  if (type === 'TITIP') return 'mdi-gas-cylinder';
+  return 'mdi-store-check-outline';
+};
+
+const getServiceLabel = (type?: FulfillmentType): string => {
+  if (type === 'KIRIM') return 'Kirim';
+  if (type === 'TITIP') return 'Titip';
+  return 'Ambil Langsung';
+};
+
+const getFulfillmentProgressText = (item: Transaction): string => {
+  if (isVoidTransaction(item)) return 'VOID';
+
+  const f = item.fulfillment;
+  if (!f) return '';
+  if (f.type === 'KIRIM') {
+    return Number(f.sisa) > 0 ? `Sisa ${f.sisa}/${f.jumlah}` : 'Terkirim';
+  }
+  if (f.type === 'TITIP') {
+    return Number(f.sisa) > 0 ? `Sisa ${f.sisa}/${f.jumlah}` : 'Diambil';
+  }
+  return '';
+};
+
+const getFulfillmentProgressColor = (item: Transaction): string => {
+  if (isVoidTransaction(item)) return 'error';
+
+  const f = item.fulfillment;
+  if (!f) return 'grey';
+  if (Number(f.sisa) <= 0) return 'teal-darken-2';
+  return f.type === 'KIRIM' ? 'indigo-darken-1' : 'orange-darken-3';
+};
+
+const getPaymentBadgeLabel = (item: Transaction): string => {
+  if (isVoidTransaction(item)) {
+    return 'VOID';
+  }
+  if (isPartialPayment(item)) {
+    return 'Belum Lunas';
+  }
+  const methodCode = activePaymentMethods.value.find((m) => m.id === item.payment_method_id)?.code;
+  const pm = String(methodCode || item.payment_method || 'CASH').toUpperCase();
+  if (pm === 'PARTIAL' || pm === 'TUNAI') return 'Lunas (CASH)';
+  return `Lunas (${pm})`;
+};
+
+const formatTime = (value?: string | Date | null): string => {
+  if (!value) return '-';
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '-';
+  return date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+};
+
+// Aksi cepat Antar / Ambil
+const canQuickDeliver = (item: Transaction): boolean =>
+  !isVoidTransaction(item) && item.fulfillment?.type === 'KIRIM' && Number(item.fulfillment.sisa) > 0;
+
+const canQuickPickup = (item: Transaction): boolean =>
+  !isVoidTransaction(item) && item.fulfillment?.type === 'TITIP' && Number(item.fulfillment.sisa) > 0;
+
+const resolveItemInfo = (tx: Transaction) => {
+  if (tx.item?.item_name) {
+    return {
+      id: Number(tx.item.id ?? tx.item_id),
+      item_name: tx.item.item_name,
+      item_code: tx.item.item_code,
+    };
+  }
+  const found = mItemsGasIsi.value.find((m) => Number(m.id) === Number(tx.item_id));
+  return {
+    id: Number(tx.item_id),
+    item_name: found?.item_name || 'Tabung Gas',
+  };
+};
+
+const buildReceivableSnapshot = (tx: Transaction) => {
+  const remaining = getRemainingReceivableAmount(tx);
+  if (!tx.receivable && remaining <= 0) return null;
+  return {
+    id: Number(tx.receivable?.id ?? 0),
+    invoice_number: tx.receivable?.invoice_number || tx.trx_number || '',
+    status: tx.receivable?.status || (remaining > 0 ? 'PARTIAL' : 'PAID'),
+    total_amount: Number(tx.receivable?.total_amount ?? tx.total ?? 0),
+    paid_amount: Number(tx.receivable?.paid_amount ?? tx.paid_amount ?? 0),
+    remaining_amount: remaining,
+  };
+};
+
+const onOpenAntarModal = (tx: Transaction) => {
+  if (isVoidTransaction(tx) || !tx.fulfillment) return;
+  const tanggal = (tx.created_at || getDateOptions(tx.createdDate || new Date())).split('T')[0];
+  const pengirimanItem: Pengiriman = {
+    id: tx.fulfillment.id,
+    customer_id: Number(tx.customer_id),
+    customer: {
+      id: Number(tx.customer_id ?? tx.customer?.id ?? 0),
+      customer_name: getCustomerName(tx),
+      phone: tx.customer?.phone,
+      nik: tx.customer?.nik,
+    },
+    item_id: Number(tx.item_id),
+    item: resolveItemInfo(tx),
+    jumlah: tx.fulfillment.jumlah,
+    jumlah_terkirim: tx.fulfillment.jumlah_terkirim ?? 0,
+    sisa: tx.fulfillment.sisa,
+    tanggal_kirim: tanggal,
+    status: tx.fulfillment.status as Pengiriman['status'],
+    catatan: tx.description || null,
+    receivable: buildReceivableSnapshot(tx),
+  };
+  openPemenuhanDialog(pengirimanItem);
+};
+
+const onOpenAmbilModal = (tx: Transaction) => {
+  if (isVoidTransaction(tx) || !tx.fulfillment) return;
+  const tanggal = (tx.created_at || getDateOptions(tx.createdDate || new Date())).split('T')[0];
+  const titipItem: TitipTabung = {
+    id: tx.fulfillment.id,
+    customer_id: Number(tx.customer_id),
+    customer: {
+      id: Number(tx.customer_id ?? tx.customer?.id ?? 0),
+      customer_name: getCustomerName(tx),
+      phone: tx.customer?.phone,
+      nik: tx.customer?.nik,
+    },
+    item_id: Number(tx.item_id),
+    item: resolveItemInfo(tx),
+    jumlah: tx.fulfillment.jumlah,
+    jumlah_diambil: tx.fulfillment.jumlah_diambil ?? 0,
+    sisa: tx.fulfillment.sisa,
+    tanggal_titip: tanggal,
+    status: tx.fulfillment.status as TitipTabung['status'],
+    biaya: 0,
+    catatan: tx.description || null,
+    receivable: buildReceivableSnapshot(tx),
+  };
+  openPengambilanDialog(titipItem);
+};
+
+const kirimRemainingAmount = computed(() =>
+  Number(activePengiriman.value?.receivable?.remaining_amount ?? 0)
+);
+
+const titipRemainingAmount = computed(() =>
+  Number(activeTitip.value?.receivable?.remaining_amount ?? 0)
+);
+
+const onSubmitAntar = async () => {
+  await submitPemenuhan();
+  if (!dialogPemenuhan.value) {
+    await onGetTransactionByDate();
+  }
+};
+
+const onSubmitAmbil = async () => {
+  await submitPengambilan();
+  if (!dialogPengambilan.value) {
+    await onGetTransactionByDate();
+  }
+};
+
+const voidPaidAmount = computed(() =>
+  Number(voidTarget.value?.receivable?.paid_amount ?? voidTarget.value?.paid_amount ?? 0)
+);
+
+const onSubmitVoid = async () => {
+  try {
+    await submitVoid();
+    closeVoidDialog();
+    voidSnackbarSuccess.value = true;
+    await onGetTransactionByDate();
+    await fetchOustandingTransaction();
+  } catch (e) {
+    validationError(e);
+  }
+};
+
+// Watchers & lifecycle
 watch(
   transactionWarnings,
   (warnings) => {
@@ -803,21 +1899,6 @@ watch(
   },
   { deep: true }
 );
-
-const {
-  //computed
-  customers,
-  //function
-  loadCustomerData,
-  loadTopCustomerTransaction,
-} = useCustomer();
-
-const {
-  //mItems,
-  //loadMasterItemByType,
-  mItemsGasIsi,
-  loadMitemGasIsi,
-} = useMasterItem();
 
 watch(
   mItemsGasIsi,
@@ -829,31 +1910,15 @@ watch(
   { immediate: true }
 );
 
-  /* -----------------------------------------------------*
-   * LIFECYCLE                                            *
-   * ---------------------------------------------------- */
-onMounted(() => {
-  onLoadCustomerData();
-  onLoadTopCustomerTransaction();
- // onLoadMasterItemByType('ITEM');
-  onLoadMasterItemGasIsi();
-  onLoadPaymentMethods();
-  onGetTransactionByDate();
-  fetchOustandingTransaction();
-});
-
 watch(
   activePaymentMethods,
   (methods) => {
     if (!methods.length) return;
-
-    const defaultMethod =
-      methods.find((method) => method.code === 'CASH') ?? methods[0];
+    const defaultMethod = methods.find((method) => method.code === 'CASH') ?? methods[0];
 
     if (!transactionData.payment_method_id) {
       transactionData.payment_method_id = defaultMethod.id;
     }
-
     if (DialogUpdate.value && !transactionUpdate.payment_method_id) {
       transactionUpdate.payment_method_id = defaultMethod.id;
     }
@@ -861,158 +1926,126 @@ watch(
   { immediate: true }
 );
 
-  /* -----------------------------------------------------*
-   * CONSTANTS AND API's                                  *
-   * ---------------------------------------------------- */
-  const onPayInFullUpdate = () => {
-    transactionUpdate.payment_method = 'CASH';
-    transactionUpdate.paid_amount = calculatedUpdateTotal.value;
-  };
-
-  const onPayInFullCreate = () => {
-    transactionData.payment_method = 'CASH';
-    transactionData.paid_amount = calculatedTotal.value;
-  };
-
-  watch(() => transactionData.payment_method, (newVal) => {
+watch(
+  () => transactionData.payment_method,
+  (newVal) => {
     if (newVal === 'CASH') {
       transactionData.paid_amount = calculatedTotal.value;
     }
-  });
+  }
+);
 
-  watch(() => transactionUpdate.payment_method, (newVal) => {
+watch(
+  () => transactionUpdate.payment_method,
+  (newVal) => {
     if (newVal === 'CASH') {
       transactionUpdate.paid_amount = calculatedUpdateTotal.value;
     }
-  });
+  }
+);
 
-  const onCreateTransaction = async () => {
-    try {
-      const isUpdate = editedIndex.value > -1;
+const onPayInFullUpdate = () => {
+  transactionUpdate.payment_method = 'CASH';
+  transactionUpdate.paid_amount = calculatedUpdateTotal.value;
+};
 
-      const postData = JSON.parse(
-        JSON.stringify(isUpdate ? transactionUpdate : transactionData)
-      );
+const onPayInFullCreate = () => {
+  transactionData.payment_method = 'CASH';
+  transactionData.paid_amount = calculatedTotal.value;
+};
 
-      const calcTotal = (Number(postData.amount) || 0) * (Number(postData.quantity) || 0);
-      postData.total = calcTotal;
+const onCreateTransaction = async () => {
+  try {
+    const isUpdate = editedIndex.value > -1;
+    const postData = JSON.parse(
+      JSON.stringify(isUpdate ? transactionUpdate : transactionData)
+    );
 
-      if (
-        postData.payment_method === 'CASH' ||
-        (postData.paid_amount !== null && postData.paid_amount !== undefined && Number(postData.paid_amount) >= calcTotal && calcTotal > 0)
-      ) {
-        postData.payment_method = 'CASH';
-        postData.paid_amount = calcTotal;
-      }
+    const calcTotal = (Number(postData.amount) || 0) * (Number(postData.quantity) || 0);
+    postData.total = calcTotal;
 
-      await createTransaction(postData);
-      await onGetTransactionByDate();
-
-      resetTransactionData();
-      DialogUpdate.value = false;
-    } catch (e) {
-      validationError(e);
+    if (
+      postData.payment_method === 'CASH' ||
+      (postData.paid_amount !== null &&
+        postData.paid_amount !== undefined &&
+        Number(postData.paid_amount) >= calcTotal &&
+        calcTotal > 0)
+    ) {
+      postData.payment_method = 'CASH';
+      postData.paid_amount = calcTotal;
     }
-  };
 
-    const onGetTransactionByDate = async () => {
-    try {
-      const formattedDate = getDateOptions(pickDate.value ?? new Date());
-      await getTransactionByDate();
+    await createTransaction(postData);
+    await onGetTransactionByDate();
 
-      // Set readable title
-      dateTitle.value = pickDate.value.toLocaleDateString("id-ID", {
-        year: "numeric",
-        month: "long",
-        day: "numeric"
-      });
+    resetTransactionData();
+    DialogUpdate.value = false;
+  } catch (e) {
+    validationError(e);
+  }
+};
 
-      // Disable fields if selected date is today
-      fieldDisabled.value =
-        getDateOptions(new Date()) === formattedDate;
+const onGetTransactionByDate = async () => {
+  try {
+    const formattedDate = getDateOptions(pickDate.value ?? new Date());
+    await getTransactionByDate();
 
-    } catch (e) {
-      validationError(e);
+    dateTitle.value = pickDate.value.toLocaleDateString('id-ID', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
+
+    fieldDisabled.value = getDateOptions(new Date()) === formattedDate;
+  } catch (e) {
+    validationError(e);
+  }
+};
+
+const onLoadCustomerData = async () => {
+  try {
+    await loadCustomerData();
+  } catch (e) {
+    validationError(e);
+  }
+};
+
+const onLoadMasterItemGasIsi = async () => {
+  try {
+    const data = await loadMitemGasIsi();
+    const items = data && data.length > 0 ? data : mItemsGasIsi.value;
+    if (items && items.length > 0) {
+      transactionData.item_id = Number(items[0].id);
     }
-  };
+  } catch (e) {
+    validationError(e);
+  }
+};
 
-  const onLoadCustomerData = async () => {
-    try {
-      await loadCustomerData();
-    } catch (e) {
-      validationError(e);
-    }
-  };
+const onLoadTopCustomerTransaction = async () => {
+  try {
+    await loadTopCustomerTransaction();
+  } catch (e) {
+    validationError(e);
+  }
+};
 
-  // const onLoadMasterItemByType = async (type: string) => {
-  //   try {
-  //     await loadMasterItemByType(type);
-  //   } catch (e) {
-  //     validationError(e);
-  //   }
-  // };
-  const onLoadMasterItemGasIsi = async () => {
-    try {
-      const data = await loadMitemGasIsi();
-      const items = (data && data.length > 0) ? data : mItemsGasIsi.value;
+const onLoadPaymentMethods = async () => {
+  try {
+    await loadActivePaymentMethods();
+  } catch (e) {
+    validationError(e);
+  }
+};
 
-      if (items && items.length > 0) {
-        transactionData.item_id = Number(items[0].id);
-      }
-    } catch (e) {
-      validationError(e);
-    }
-  };
-
-  const onLoadTopCustomerTransaction = async () => {
-    try {
-      await loadTopCustomerTransaction();
-    } catch (e) {
-      validationError(e);
-    }
-  };
-
-  const onLoadPaymentMethods = async () => {
-    try {
-      await loadActivePaymentMethods();
-    } catch (e) {
-      validationError(e);
-    }
-  };
-
-  /* -----------------------------------------------------*
-   * PAYMENT METHOD & STATUS HELPERS                      *
-   * ---------------------------------------------------- */
-  const getPaymentIcon = (item: any, value?: any): string => {
-    return isPartialPayment(item, value) ? 'mdi-cash-minus' : 'mdi-cash-check';
-  };
-
-  const getPaymentIconColor = (item: any, value?: any): string => {
-    if (isPartialPayment(item, value)) {
-      return isDark.value ? 'amber-accent-3' : 'amber-darken-4';
-    }
-    return isDark.value ? 'teal-accent-3' : 'teal-darken-2';
-  };
-
-  const getPaymentChipColor = (item: any, value?: any): string => {
-    return isPartialPayment(item, value) ? 'amber-darken-3' : 'teal';
-  };
-
-  const getPaymentLabel = (item: any, value?: any): string => {
-    const raw = item?.raw || item || {};
-    if (isPartialPayment(raw, value)) {
-      if (raw.paid_amount !== undefined && raw.paid_amount !== null && Number(raw.paid_amount) > 0) {
-        return 'Cicil (Belum Lunas)';
-      }
-      return 'Tempo / Cicil';
-    }
-    const pm = String(raw.payment_method || raw.paymentMethod || value || '').toUpperCase();
-    if (pm === 'CASH' || !pm || pm === 'PARTIAL' || pm === 'TUNAI') {
-      return 'Lunas';
-    }
-    return String(raw.payment_method || raw.paymentMethod || value);
-  };
-
+onMounted(() => {
+  onLoadCustomerData();
+  onLoadTopCustomerTransaction();
+  onLoadMasterItemGasIsi();
+  onLoadPaymentMethods();
+  onGetTransactionByDate();
+  fetchOustandingTransaction();
+});
 </script>
 
 <style scoped>
@@ -1027,73 +2060,103 @@ watch(
 }
 
 .page-header-light {
-  background: linear-gradient(135deg, #00BCD4 0%, #26C6DA 100%);
+  background: linear-gradient(135deg, #00bcd4 0%, #26c6da 100%);
   color: white;
 }
 
 .page-header-dark {
-  background: linear-gradient(135deg, #00838F 0%, #0097A7 100%);
+  background: linear-gradient(135deg, #00838f 0%, #0097a7 100%);
   color: white;
 }
 
-/* Card Styles */
-.form-card-light, .list-card-light, .dialog-card-light {
+/* KPI Cards */
+.kpi-card-light {
   background-color: #ffffff !important;
   border: 1px solid #e2e8f0 !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04) !important;
-  transition: box-shadow 0.25s ease;
 }
 
-.form-card-dark, .list-card-dark, .dialog-card-dark {
+.kpi-card-dark {
   background-color: #1e1e24 !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25) !important;
-  transition: box-shadow 0.25s ease;
 }
 
-.form-card-light:hover, .list-card-light:hover {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
+/* Form & List Cards */
+.form-card-light,
+.list-card-light,
+.dialog-card-light {
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
 }
 
-.form-card-dark:hover, .list-card-dark:hover {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+.form-card-dark,
+.list-card-dark,
+.dialog-card-dark {
+  background-color: #1e1e24 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
 .card-header-light {
-  background-color: #00BCD4 !important;
+  background-color: #00bcd4 !important;
   color: white !important;
-  font-size: 1.15rem;
-  font-weight: 600;
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
 }
 
 .card-header-dark {
-  background-color: #00838F !important;
+  background-color: #00838f !important;
   color: white !important;
-  font-size: 1.15rem;
-  font-weight: 600;
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
 }
 
 .dialog-header-light {
-  background-color: #00BCD4 !important;
+  background-color: #00bcd4 !important;
   color: white !important;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 600;
-  padding: 16px 24px;
+  padding: 14px 20px;
 }
 
 .dialog-header-dark {
-  background-color: #00838F !important;
+  background-color: #00838f !important;
   color: white !important;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 600;
-  padding: 16px 24px;
+  padding: 14px 20px;
+}
+
+/* POS 2-Zone Divider & Checkout Box */
+@media (min-width: 1280px) {
+  .pos-divider-light {
+    border-left: 1px solid #e2e8f0;
+  }
+  .pos-divider-dark {
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+  }
+}
+
+.checkout-box-light {
+  background-color: #f0fdfa;
+  border: 1px solid #99f6e4;
+}
+
+.checkout-box-dark {
+  background-color: rgba(0, 188, 212, 0.08);
+  border: 1px solid rgba(0, 188, 212, 0.28);
+}
+
+/* Partial Payment Box */
+.partial-box--light {
+  background-color: #fffbeb;
+  border: 1px dashed #d97706;
+}
+
+.partial-box--dark {
+  background-color: rgba(217, 119, 6, 0.08);
+  border: 1px dashed rgba(217, 119, 6, 0.4);
 }
 
 /* Modern Table Light */
-.modern-table-light {
-  border-radius: 12px;
-  overflow: hidden;
-}
 .modern-table-light :deep(.v-table__wrapper) {
   background-color: transparent !important;
 }
@@ -1103,15 +2166,15 @@ watch(
 .modern-table-light :deep(th) {
   color: #475569 !important;
   font-weight: 600 !important;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.4px;
   border-bottom: 1px solid #e2e8f0 !important;
-  padding: 12px 16px !important;
+  padding: 12px 14px !important;
 }
 .modern-table-light :deep(td) {
   color: #1e293b !important;
-  padding: 12px 16px !important;
+  padding: 10px 14px !important;
   border-bottom: 1px solid #f1f5f9 !important;
 }
 .modern-table-light :deep(tbody tr:hover td) {
@@ -1119,10 +2182,6 @@ watch(
 }
 
 /* Modern Table Dark */
-.modern-table-dark {
-  border-radius: 12px;
-  overflow: hidden;
-}
 .modern-table-dark :deep(.v-table__wrapper) {
   background-color: transparent !important;
 }
@@ -1132,68 +2191,22 @@ watch(
 .modern-table-dark :deep(th) {
   color: #cbd5e1 !important;
   font-weight: 600 !important;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.4px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-  padding: 12px 16px !important;
+  padding: 12px 14px !important;
 }
 .modern-table-dark :deep(td) {
   color: #f1f5f9 !important;
-  padding: 12px 16px !important;
+  padding: 10px 14px !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
 }
 .modern-table-dark :deep(tbody tr:hover td) {
   background-color: rgba(0, 188, 212, 0.12) !important;
 }
 
-/* Form Controls Adjustments for Dark Mode */
-.modern-layout-dark :deep(.v-field__input) {
-  color: #ffffff !important;
-}
-.modern-layout-dark :deep(.v-field__outline) {
-  color: rgba(255, 255, 255, 0.18) !important;
-}
-.modern-layout-dark :deep(.v-field--focused .v-field__outline) {
-  color: #00bcd4 !important;
-}
-.modern-layout-dark :deep(.v-field--variant-filled .v-field__overlay) {
-  background-color: rgba(255, 255, 255, 0.06) !important;
-}
-.modern-layout-dark :deep(.v-label) {
-  color: #94a3b8 !important;
-}
-.modern-layout-dark :deep(.v-checkbox .v-label) {
-  color: #e2e8f0 !important;
-}
-.modern-layout-dark :deep(.v-messages) {
-  color: #94a3b8 !important;
-}
-
-.modern-layout-dark .search-field {
-  background-color: rgba(255, 255, 255, 0.1) !important;
-  border-radius: 24px;
-}
-.modern-layout-dark .search-field :deep(.v-field__input),
-.modern-layout-dark .search-field :deep(.v-label) {
-  color: #ffffff !important;
-}
-.modern-layout-dark .search-field :deep(.v-icon) {
-  color: #94a3b8 !important;
-}
-
-/* Partial Payment Box */
-.partial-box--light {
-  background-color: #fffbeb;
-  border: 1px dashed #d97706;
-  border-radius: 8px;
-  padding: 12px 16px;
-}
-
-.partial-box--dark {
-  background-color: rgba(217, 119, 6, 0.08);
-  border: 1px dashed rgba(217, 119, 6, 0.4);
-  border-radius: 8px;
-  padding: 12px 16px;
+.cursor-pointer {
+  cursor: pointer;
 }
 </style>

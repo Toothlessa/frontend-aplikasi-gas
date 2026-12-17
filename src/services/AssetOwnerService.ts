@@ -28,6 +28,17 @@ export const AssetOwnerService = {
         }
     },
 
+    async fetchActiveOnwer(): Promise<Owner> {
+        try {
+            const response = await AssetOwnerApi.fetchActiveOwner();
+            return response.data.data;
+        } catch (e) {
+            throw errorHandler.parseError(e,
+                Validations.getErrorMessageCodeFromAssetOwner,
+                FALLBACK_MESSAGE);
+        }
+    },
+
     async deactive(id: number): Promise<void> {
         try {
             await AssetOwnerApi.deactive(id);

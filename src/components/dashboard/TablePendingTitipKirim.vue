@@ -65,99 +65,82 @@
       </v-col>
     </v-row>
 
-    <div class="table-wrapper">
-      <v-data-table-virtual
-        :headers="headers"
-        :items="items"
-        :loading="loading"
-        :class="isDark ? 'modern-table-dark' : 'modern-table-light'"
-        item-value="id"
-        height="390"
-        no-data-text="Tidak ada data titip atau kirim."
-      >
-        <template #[`item.type`]="{ item }">
-          <v-chip
-            size="x-small"
-            variant="flat"
-            :color="getType(item) === 'KIRIM' ? 'indigo-darken-2' : 'orange-darken-3'"
-          >
-            <v-icon start size="12">
-              {{ getType(item) === 'KIRIM' ? 'mdi-truck-delivery-outline' : 'mdi-gas-cylinder' }}
-            </v-icon>
-            {{ getType(item) }}
-          </v-chip>
-        </template>
+    <v-row dense>
+      <v-col cols="12" md="6">
+        <div class="d-flex align-center justify-space-between mb-2">
+          <div class="d-flex align-center ga-2">
+            <v-icon size="18" color="orange-darken-3">mdi-gas-cylinder</v-icon>
+            <span class="text-subtitle-2 font-weight-bold">Titip</span>
+          </div>
+          <div class="d-flex align-center ga-1">
+            <v-chip size="x-small" variant="tonal" color="orange-darken-3">
+              {{ splitItems.titip.length }} baris
+            </v-chip>
+            <v-chip size="x-small" variant="tonal" color="orange-darken-3">
+              {{ totalTitipQty }} tabung
+            </v-chip>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <PendingTitipKirimTable
+            :items="splitItems.titip"
+            :headers="headers"
+            :loading="loading"
+            empty-text="Tidak ada pending titip"
+            :is-dark="isDark"
+            @action="openFulfillmentDialog"
+          />
+        </div>
+      </v-col>
 
-        <template #[`item.tanggal_titip`]="{ item }">
-          {{ formatDate(item.tanggal_titip) }}
-        </template>
+      <v-col cols="12" md="6">
+        <div class="d-flex align-center justify-space-between mb-2">
+          <div class="d-flex align-center ga-2">
+            <v-icon size="18" color="indigo-darken-2">mdi-truck-delivery-outline</v-icon>
+            <span class="text-subtitle-2 font-weight-bold">Kirim</span>
+          </div>
+          <div class="d-flex align-center ga-1">
+            <v-chip size="x-small" variant="tonal" color="indigo-darken-2">
+              {{ splitItems.kirim.length }} baris
+            </v-chip>
+            <v-chip size="x-small" variant="tonal" color="indigo-darken-2">
+              {{ totalKirimQty }} tabung
+            </v-chip>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <PendingTitipKirimTable
+            :items="splitItems.kirim"
+            :headers="headers"
+            :loading="loading"
+            empty-text="Tidak ada pending kirim"
+            :is-dark="isDark"
+            @action="openFulfillmentDialog"
+          />
+        </div>
+      </v-col>
+    </v-row>
 
-        <template #[`item.customer`]="{ item }">
-          <div class="font-weight-medium">{{ item.customer?.customer_name || '-' }}</div>
-          <div class="text-caption text-medium-emphasis">{{ item.customer?.phone || item.customer?.nik || '' }}</div>
-        </template>
-
-        <template #[`item.item`]="{ item }">
-          <div>{{ item.item?.item_name || '-' }}</div>
-          <div class="text-caption text-medium-emphasis">{{ item.item?.item_code || '' }}</div>
-        </template>
-
-        <template #[`item.jumlah`]="{ item }">
-          {{ item.jumlah }}
-        </template>
-
-        <template #[`item.jumlah_diambil`]="{ item }">
-          {{ item.jumlah_diambil }}
-        </template>
-
-        <template #[`item.sisa`]="{ item }">
-          <v-chip
-            size="x-small"
-            variant="tonal"
-            :color="Number(item.sisa) > 0 ? 'orange-darken-3' : 'teal-darken-2'"
-          >
-            {{ item.sisa }}
-          </v-chip>
-        </template>
-
-        <template #[`item.status`]="{ item }">
-          <v-chip size="x-small" variant="tonal" :color="statusColor(item.status)">
-            {{ item.status || '-' }}
-          </v-chip>
-        </template>
-
-        <template #[`item.receivable`]="{ item }">
-          <v-chip
-            v-if="isReceivablePaid(item.receivable)"
-            size="x-small"
-            variant="tonal"
-            color="teal-darken-2"
-            prepend-icon="mdi-check-circle-outline"
-          >
-            LUNAS
-          </v-chip>
-          <v-chip
-            v-else
-            size="x-small"
-            variant="tonal"
-            color="orange-darken-3"
-            prepend-icon="mdi-cash-clock"
-          >
-            Belum Lunas: {{ formatPrice(Number(item.receivable?.remaining_amount ?? 0)) }}
-          </v-chip>
-        </template>
-
-        <template #[`item.actions`]="{ item }">
-          <v-btn
-            size="x-small"
-            variant="tonal"
-            :color="getType(item) === 'KIRIM' ? 'indigo-darken-2' : 'orange-darken-3'"
-            @click="openFulfillmentDialog(item)"
-          >
-            {{ getType(item) === 'KIRIM' ? 'Antar' : 'Ambil' }}
-          </v-btn>
-        </template>
-      </v-data-table-virtual>
+    <div v-if="splitItems.lainnya.length > 0" class="mt-4">
+      <div class="d-flex align-center justify-space-between mb-2">
+        <div class="d-flex align-center ga-2">
+          <v-icon size="18" color="grey-darken-1">mdi-format-list-bulleted</v-icon>
+          <span class="text-subtitle-2 font-weight-bold">Lainnya</span>
+        </div>
+        <v-chip size="x-small" variant="tonal" color="grey-darken-1">
+          {{ splitItems.lainnya.length }} baris
+        </v-chip>
+      </div>
+      <div class="table-wrapper">
+        <PendingTitipKirimTable
+          :items="splitItems.lainnya"
+          :headers="headers"
+          :loading="loading"
+          empty-text="Tidak ada data lainnya"
+          :is-dark="isDark"
+          @action="openFulfillmentDialog"
+        />
+      </div>
     </div>
 
     <v-dialog v-model="dialogFulfillment" max-width="520" persistent>
@@ -327,9 +310,10 @@
 import { computed, onMounted, reactive } from 'vue';
 import { useTheme } from 'vuetify';
 import { SnackbarError, SnackbarSuccess } from '@/components/globalComponent';
+import PendingTitipKirimTable from '@/components/dashboard/PendingTitipKirimTable.vue';
 import { useDashboard } from '@/composables/useDashboard';
 import { useGlobal } from '@/composables/useGlobal';
-import type { DashboardPendingTitipKirim, ReceivableSnapshot } from '@/types';
+import { splitPending } from '@/utils/pendingTitipKirim';
 
 const theme = useTheme();
 const isDark = computed(() => theme.global.current.value.dark);
@@ -381,16 +365,13 @@ const items = computed(() => pendingTitipKirim.value);
 const summary = computed(() => pendingSummary.value);
 const loading = computed(() => loadingPending.value);
 
-const getType = (item: DashboardPendingTitipKirim): string =>
-  String(item.type ?? 'TITIP').toUpperCase();
-
-const isReceivablePaid = (receivable?: ReceivableSnapshot | null) => {
-  if (!receivable) return true;
-  return (
-    String(receivable.status).toUpperCase() === 'PAID' ||
-    Number(receivable.remaining_amount) <= 0
-  );
-};
+const splitItems = computed(() => splitPending(items.value));
+const totalTitipQty = computed(() =>
+  splitItems.value.titip.reduce((sum, item) => sum + Number(item.jumlah ?? 0), 0)
+);
+const totalKirimQty = computed(() =>
+  splitItems.value.kirim.reduce((sum, item) => sum + Number(item.jumlah ?? 0), 0)
+);
 
 const activeRemaining = computed(() =>
   Number(activeFulfillment.value?.receivable?.remaining_amount ?? 0)
@@ -420,38 +401,6 @@ const onSubmitFulfillment = async () => {
   } catch (error) {
     validationError(error);
   }
-};
-
-const statusColor = (status?: string) => {
-  switch (String(status || '').toUpperCase()) {
-    case 'PENDING':
-    case 'DITITIPKAN':
-    case 'AKTIF':
-    case 'ACTIVE':
-      return 'orange-darken-3';
-    case 'SEBAGIAN':
-      return 'amber-darken-3';
-    case 'SELESAI':
-    case 'DONE':
-    case 'COMPLETED':
-      return 'teal-darken-2';
-    case 'DIBATALKAN':
-    case 'CANCELLED':
-      return 'red-darken-2';
-    default:
-      return 'grey';
-  }
-};
-
-const formatDate = (value?: string) => {
-  if (!value) return '-';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(date);
 };
 
 const loadData = async () => {
@@ -511,28 +460,31 @@ onMounted(async () => {
   background-color: #fff7ed !important;
 }
 
+.modern-table-dark {
+  background-color: #18181d !important;
+  color: #f4f4f5 !important;
+}
+
 .modern-table-dark :deep(.v-table__wrapper) {
-  background-color: transparent !important;
+  background-color: #18181d !important;
 }
-.modern-table-dark :deep(thead) {
-  background-color: rgba(255, 255, 255, 0.04);
-}
-.modern-table-dark :deep(th) {
-  color: #cbd5e1 !important;
-  font-weight: 600 !important;
-  font-size: 0.75rem;
+
+.modern-table-dark :deep(thead th) {
+  background-color: #121214 !important;
+  color: #d4d4d8 !important;
+  font-weight: 700 !important;
+  font-size: 0.76rem;
   text-transform: uppercase;
-  letter-spacing: 0.4px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-  padding: 10px 12px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
 }
+
 .modern-table-dark :deep(td) {
-  color: #f1f5f9 !important;
-  padding: 10px 12px !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
   background-color: transparent !important;
+  color: #f4f4f5 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
 }
+
 .modern-table-dark :deep(tbody tr:hover td) {
-  background-color: rgba(249, 115, 22, 0.12) !important;
+  background-color: rgba(255, 255, 255, 0.04) !important;
 }
 </style>

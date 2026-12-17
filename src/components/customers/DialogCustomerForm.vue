@@ -1,20 +1,37 @@
 <template>
   <v-dialog v-model="localDialog" max-width="600px" persistent>
-    <v-card 
-      class="dialog-card" 
+    <v-card
+      class="surface-card overflow-hidden"
+      :class="{ 'is-dark': isDark }"
       rounded="xl"
-      :class="isDark ? 'dialog-card-dark' : 'dialog-card-light'"
+      elevation="12"
     >
-      <!-- Header -->
-      <v-card-title 
-        class="dialog-header"
-        :class="isDark ? 'dialog-header-dark' : 'dialog-header-light'"
-      >
-        <v-icon size="26" class="mr-3">{{ isEdit ? 'mdi-account-edit-outline' : 'mdi-account-plus-outline' }}</v-icon>
-        <span class="text-h6 font-weight-medium">
-          {{ isEdit ? 'Edit Customer' : 'Add New Customer' }}
-        </span>
-      </v-card-title>
+      <!-- Unified Emerald/Teal Header -->
+      <div class="dialog-header pa-5 d-flex align-center justify-space-between">
+        <div class="d-flex align-center ga-3">
+          <v-avatar color="rgba(255, 255, 255, 0.18)" size="42" rounded="lg">
+            <v-icon color="white" size="24">
+              {{ isEdit ? 'mdi-account-edit-outline' : 'mdi-account-plus-outline' }}
+            </v-icon>
+          </v-avatar>
+          <div>
+            <div class="text-subtitle-1 font-weight-bold text-white">
+              {{ isEdit ? 'Edit Data Pelanggan' : 'Tambah Pelanggan Baru' }}
+            </div>
+            <div class="text-caption text-white" style="opacity: 0.85;">
+              Lengkapi identitas dan informasi kontak pelanggan
+            </div>
+          </div>
+        </div>
+
+        <v-btn
+          icon="mdi-close"
+          variant="text"
+          color="white"
+          size="small"
+          @click="$emit('close')"
+        />
+      </div>
 
       <!-- Form Fields -->
       <v-card-text class="pa-6">
@@ -25,37 +42,48 @@
             cols="12"
             sm="6"
           >
-            <v-text-field
-              v-model="localItem[field.model]"
-              :label="field.label"
-              variant="outlined"
-              density="comfortable"
-              class="form-field"
-            />
+            <div class="mb-3">
+              <label class="field-label d-block mb-1">{{ field.label }}</label>
+              <v-text-field
+                v-model="localItem[field.model]"
+                :placeholder="`Masukkan ${field.label}`"
+                variant="outlined"
+                density="comfortable"
+                rounded="lg"
+                hide-details="auto"
+                clearable
+                class="modern-field"
+              />
+            </div>
           </v-col>
         </v-row>
       </v-card-text>
 
+      <v-divider />
+
       <!-- Actions -->
-      <v-card-actions 
-        class="dialog-actions"
-        :class="isDark ? 'dialog-actions-dark' : 'dialog-actions-light'"
-      >
+      <v-card-actions class="dialog-footer justify-end pa-4 ga-2">
         <v-btn
           variant="text"
-          :class=" isDark ? 'cancel-btn-dark' : 'cancel-btn'"
+          :color="isDark ? 'grey-lighten-1' : 'grey-darken-2'"
+          rounded="lg"
+          class="text-none"
           :loading="props.loadingButtonCancel"
           @click="$emit('close')"
         >
-          Cancel
+          Batal
         </v-btn>
+
         <v-btn
+          color="teal-darken-1"
           variant="elevated"
-          class="save-btn"
+          rounded="lg"
+          prepend-icon="mdi-content-save-outline"
+          class="text-white text-none font-weight-bold px-5"
           :loading="props.loadingButtonCreate"
           @click="$emit('submit', localItem)"
         >
-          {{ isEdit ? 'Save Changes' : 'Create Customer' }}
+          {{ isEdit ? 'Simpan Perubahan' : 'Buat Pelanggan' }}
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -67,51 +95,27 @@ import { ref, reactive, watch, computed } from 'vue';
 import { useTheme } from 'vuetify';
 import type { Customer, CustomerField } from '@/types/Customer';
 
-/*
-* Use  (Light/Dark)Theme
-*/
 const theme = useTheme();
-const isDark =  computed(() => theme.global.current.value.dark);
+const isDark = computed(() => theme.global.current.value.dark);
 
-/* =========================================================
- * Props
- * Data yang diterima dari Parent (READ-ONLY)
- * ========================================================= */
 const props = defineProps<{
-  dialog: boolean;                 // kontrol buka/tutup dialog
-  isEdit: boolean;                 // mode edit / create
-  editedItem: Partial<Customer>;   // data customer yang diedit
-  allFields: CustomerField[];      // konfigurasi field form
-  loadingButtonCreate: boolean;    // kontrol loading button create
-  loadingButtonCancel: boolean;    // kontrol loading button cancel
+  dialog: boolean;
+  isEdit: boolean;
+  editedItem: Partial<Customer>;
+  allFields: CustomerField[];
+  loadingButtonCreate: boolean;
+  loadingButtonCancel: boolean;
 }>();
 
-/* =========================================================
- * Emits
- * Event yang dikirim ke Parent
- * ========================================================= */
 const emit = defineEmits<{
   (e: 'close'): void;
   (e: 'submit', item: Partial<Customer>): void;
   (e: 'update:dialog', val: boolean): void;
 }>();
 
-/* =========================================================
- * Local State
- * State internal component (boleh dimodifikasi)
- * ========================================================= */
 const localDialog = ref<boolean>(props.dialog);
 const localItem = reactive<Partial<Customer>>({});
 
-/* =========================================================
- * Watchers
- * ========================================================= */
-
-/**
- * Sinkronisasi data edit dari Parent ke form lokal
- * - Trigger saat dialog dibuka
- * - Trigger saat editedItem berubah
- */
 watch(
   () => [props.dialog, props.editedItem],
   ([dialog, editedItem]) => {
@@ -122,10 +126,6 @@ watch(
   { immediate: true }
 );
 
-/**
- * Sinkronisasi dialog dari Parent → Child
- * Jika parent mengubah dialog, localDialog ikut berubah
- */
 watch(
   () => props.dialog,
   (val) => {
@@ -133,78 +133,62 @@ watch(
   }
 );
 
-/**
- * Sinkronisasi dialog dari Child → Parent
- * Mendukung v-model:dialog
- */
-watch(
-  localDialog,
-  (val) => {
-    emit('update:dialog', val);
-  }
-);
+watch(localDialog, (val) => {
+  emit('update:dialog', val);
+});
 </script>
 
-
 <style scoped>
-.dialog-card-light {
-  box-shadow: 0 10px 30px -5px rgba(0,0,0,0.2) !important;
-  background: #ffffff !important;
+.surface-card {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0;
 }
 
-.dialog-card-dark {
-  box-shadow: 0 10px 30px -5px rgba(0,0,0,0.5) !important;
-  background: #1e1e24 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+.surface-card.is-dark {
+  background-color: #1e1e24 !important;
+  color: #f4f4f5 !important;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.65) !important;
 }
 
-.dialog-header-light {
-  background: linear-gradient(to right, #1e88e5, #42a5f5);
-  color: white;
-  padding: 16px 24px;
-  display: flex;
-  align-items: center;
+.dialog-header {
+  background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
 }
 
-.dialog-header-dark {
-  background: linear-gradient(135deg, #1565C0 0%, #1976D2 100%);
-  color: white;
-  padding: 16px 24px;
-  display: flex;
-  align-items: center;
+.is-dark .dialog-header {
+  background: linear-gradient(135deg, #0f766e 0%, #059669 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.form-field {
-  margin-bottom: 12px;
+.dialog-footer {
+  background-color: #f8fafc;
 }
 
-.dialog-actions-light{
-  padding: 16px 24px;
-  background-color: #f7f9fa;
-  border-top: 1px solid #e0e0e0;
-  justify-content: flex-end;
+.is-dark .dialog-footer {
+  background-color: #18181d;
 }
 
-.dialog-actions-dark{
-  padding: 16px 24px;
-  background-color: #1a1a20;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  justify-content: flex-end;
+.field-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
 }
 
-.cancel-btn {
-  color: #555;
-  margin-right: 8px;
+.is-dark .field-label {
+  color: #d4d4d8;
 }
 
-.cancel-btn-dark{
-  color: #cbd5e1;
-  margin-right: 8px;
+.is-dark :deep(.modern-field .v-field) {
+  background-color: #141418;
 }
 
-.save-btn {
-  background-color: #1e88e5;
-  color: white;
-  font-weight: 500;
+.is-dark :deep(.modern-field .v-field__outline) {
+  color: rgba(255, 255, 255, 0.16);
+}
+
+.is-dark :deep(.modern-field .v-field__input),
+.is-dark :deep(.modern-field .v-icon) {
+  color: #f4f4f5 !important;
 }
 </style>

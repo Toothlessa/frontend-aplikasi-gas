@@ -1,4 +1,4 @@
-export type ReceivableStatus = 'UNPAID' | 'PARTIAL' | 'PAID';
+export type ReceivableStatus = 'UNPAID' | 'PARTIAL' | 'PAID' | 'VOID';
 export type ReceivablePaymentMethod = 'CASH' | 'TRANSFER' | 'QRIS' | 'DEBIT' | 'PARTIAL';
 
 /**
@@ -63,6 +63,7 @@ export interface ReceivableCustomer {
 export interface Receivable {
   id: number;
   invoice_number: string;
+  trx_number?: string | null;
   customer_id?: number;
   source_id?: number;
   source_type?: string;
@@ -99,6 +100,27 @@ export interface ReceivablePaymentPayload {
   description?: string;
 }
 
+export interface ReceivableManualItemPayload {
+  item_id: number | null;
+  qty: number;
+  price: number;
+}
+
+export interface ReceivableManualPayload {
+  customer_id: number | null;
+  invoice_date: string;
+  due_date?: string | null;
+  total_amount: number;
+  paid_amount?: number;
+  notes: string;
+  payment_method_id?: number | null;
+  items?: ReceivableManualItemPayload[];
+}
+
+export interface ReceivableVoidPayload {
+  reason?: string | null;
+}
+
 export interface HeaderReceivable {
   title: string;
   key: string;
@@ -116,11 +138,16 @@ export interface ReceivableState {
   loading: boolean;
   loadingSummary: boolean;
   loadingPayment: boolean;
+  loadingVoid: boolean;
+  loadingCreate: boolean;
   hasSaved: boolean;
+  hasVoided: boolean;
+  hasCreated: boolean;
 }
 
 export const headerReceivable: HeaderReceivable[] = [
   { title: 'No. Invoice', key: 'invoice_number', align: 'start', sortable: true, class: 'text-subtitle-1' },
+  { title: 'No. Transaksi', key: 'trx_number', align: 'start' },
   { title: 'Customer', key: 'customer', align: 'start', sortable: true, class: 'text-subtitle-1' },
   { title: 'Total Tagihan', key: 'total_amount', align: 'end', sortable: true, class: 'text-subtitle-1' },
   { title: 'Terbayar', key: 'paid_amount', align: 'end', sortable: true, class: 'text-subtitle-1' },
