@@ -47,22 +47,22 @@
       </div>
 
       <!-- ================= KPI METRIC CARDS ================= -->
-      <v-row class="mb-5">
-        <v-col cols="12" sm="6" xl="3" v-for="(list, index) in lists" :key="index">
-          <v-card v-if="loading" class="surface-card pa-5" elevation="0" rounded="xl">
+      <v-row dense class="mb-4">
+        <v-col cols="12" sm="6" md="3" v-for="(list, index) in lists" :key="index">
+          <v-card v-if="loading" class="surface-card pa-4" elevation="0" rounded="xl">
             <v-skeleton-loader type="heading, text" />
           </v-card>
 
-          <v-card v-else class="kpi-card surface-card pa-5" elevation="0" rounded="xl">
-            <div class="d-flex align-start justify-space-between ga-3">
+          <v-card v-else class="kpi-card surface-card pa-4" elevation="0" rounded="xl">
+            <div class="d-flex align-start justify-space-between ga-2">
               <div class="min-w-0">
                 <div class="text-caption font-weight-semibold text-uppercase kpi-label">
                   {{ list.title }}
                 </div>
 
-                <div class="d-flex align-baseline ga-2 mt-2">
+                <div class="d-flex align-baseline ga-1 mt-1">
                   <span
-                    class="text-h4 font-weight-bold kpi-value"
+                    class="text-h5 font-weight-bold kpi-value"
                     :class="metricAccentClass(index)"
                   >
                     {{ Number(list.count ?? 0).toLocaleString('id-ID') }}
@@ -72,14 +72,14 @@
               </div>
 
               <div class="kpi-icon-box" :class="`kpi-icon-box--${index}`">
-                <v-icon size="22">
+                <v-icon size="20">
                   {{ list.icon }}
                 </v-icon>
               </div>
             </div>
 
             <!-- Detail kontekstual per kartu KPI -->
-            <div class="kpi-meta mt-4 pt-3 d-flex align-center justify-space-between ga-2">
+            <div class="kpi-meta mt-3 pt-2 d-flex align-center justify-space-between ga-2">
               <template v-if="index === 0">
                 <span class="text-caption muted-text">vs Stok Kemarin</span>
                 <v-chip
