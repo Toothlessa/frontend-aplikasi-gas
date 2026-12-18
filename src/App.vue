@@ -4,12 +4,22 @@
     <v-main>
       <router-view />
     </v-main>
+
+    <SnackbarError
+      v-model="globalErrorState.show"
+      :messages="globalErrorState.messages"
+      title="Terlalu Banyak Permintaan"
+      color="amber-darken-3"
+      :timeout="6000"
+    />
   </v-app>
 </template>
 
 <script lang="ts">
 import { computed, defineComponent, watch } from 'vue';
 import TheNavigation from '@/components/sidebar/TheNavigation.vue';
+import { SnackbarError } from '@/components/globalComponent';
+import { globalErrorState } from '@/utils/globalErrorNotifier';
 import { useStore } from 'vuex';
 import { useRoute, useRouter } from 'vue-router';
 import { RootState } from './store/types';
@@ -19,6 +29,7 @@ export default defineComponent({
 
   components: {
     TheNavigation,
+    SnackbarError,
   },
 
   setup() {
@@ -44,6 +55,7 @@ export default defineComponent({
     return {
       autoLogout,
       showNavigation,
+      globalErrorState,
     };
   },
 });

@@ -10,7 +10,11 @@ const getters: GetterTree<ReceivableState, RootState> = {
   loading: (state) => state.loading,
   loadingSummary: (state) => state.loadingSummary,
   loadingPayment: (state) => state.loadingPayment,
+  loadingVoid: (state) => state.loadingVoid,
+  loadingCreate: (state) => state.loadingCreate,
   hasSaved: (state) => state.hasSaved,
+  hasVoided: (state) => state.hasVoided,
+  hasCreated: (state) => state.hasCreated,
 };
 
 export default getters;

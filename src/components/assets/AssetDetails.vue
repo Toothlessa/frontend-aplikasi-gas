@@ -1,58 +1,72 @@
 <template>
   <div class="detail-page" :class="{ 'is-dark': isDark }">
-    <v-container class="detail-container">
-      <!-- ========== TOP BAR ========== -->
-      <div class="d-flex align-center mb-4">
-        <v-btn
-          variant="text"
-          :color="accentColor"
-          class="back-btn"
-          prepend-icon="mdi-arrow-left"
-          :loading="isNavigatingBack"
-          @click="goBack"
-        >
-          Back to Asset List
-        </v-btn>
-      </div>
+    <v-container class="py-6 px-4 px-md-6" style="max-width: 1140px;">
+      <!-- ================= TOP BAR ================= -->
+      <div class="d-flex flex-wrap align-center justify-space-between ga-3 mb-5">
+        <div class="d-flex align-center ga-3">
+          <v-btn
+            variant="tonal"
+            color="teal"
+            rounded="lg"
+            prepend-icon="mdi-arrow-left"
+            class="text-none font-weight-semibold"
+            :loading="isNavigatingBack"
+            @click="goBack"
+          >
+            Kembali
+          </v-btn>
 
-      <!-- ========== HEADER BANNER ========== -->
-      <header class="page-banner">
-        <div class="d-flex align-center ga-4 banner-content">
-          <div class="icon-tile icon-tile--lg icon-tile--white">
-            <v-icon icon="mdi-information-outline" size="26" />
-          </div>
           <div>
-            <h1 class="page-title">Asset Details</h1>
-            <p class="page-subtitle">Review and update asset information</p>
+            <h1 class="text-h5 font-weight-bold page-title">Riwayat Detail Asset</h1>
+            <p class="text-body-2 page-subtitle mb-0">
+              Audit mutasi stok masuk/keluar dan perbarui catatan transaksi asset
+            </p>
           </div>
         </div>
 
-        <v-chip class="count-chip d-none d-sm-flex banner-content" variant="flat" prepend-icon="mdi-history">
-          {{ assetDetails.length }} Record
+        <v-chip color="teal" variant="tonal" class="font-weight-bold">
+          <v-icon start size="16">mdi-history</v-icon>
+          {{ assetDetails.length }} Mutasi
         </v-chip>
-      </header>
+      </div>
 
-      <!-- ========== TABLE CARD ========== -->
-      <v-card class="surface-card mt-6" rounded="xl" elevation="0">
-        <v-card-text class="pa-4 pa-sm-6">
-          <!-- Loading -->
-          <v-skeleton-loader v-if="loading" type="table-heading, table-row@3" />
+      <!-- ================= MAIN TABLE CARD ================= -->
+      <v-card class="surface-card overflow-hidden" rounded="xl" elevation="0">
+        <!-- Unified Emerald/Teal Header -->
+        <div class="card-header px-6 py-4 d-flex align-center justify-space-between">
+          <div class="d-flex align-center ga-3">
+            <v-avatar color="rgba(255, 255, 255, 0.18)" size="40" rounded="lg">
+              <v-icon color="white" size="22">mdi-clipboard-text-clock-outline</v-icon>
+            </v-avatar>
+            <div>
+              <div class="text-subtitle-1 font-weight-bold text-white">Log Pergerakan Asset</div>
+              <div class="text-caption text-white" style="opacity: 0.85;">
+                Klik tombol edit pada baris transaksi untuk memperbarui kuantitas atau harga
+              </div>
+            </div>
+          </div>
+        </div>
 
-          <!-- Table -->
+        <v-card-text class="pa-0">
+          <v-skeleton-loader v-if="loading" type="table-heading, table-row@4" class="pa-4" />
+
           <v-data-table-virtual
             v-else
-            :headers="headerAssetDetail"
+            :headers="headerAssetDetail as any"
             :items="assetDetails"
             item-value="id"
-            class="detail-table"
+            :class="isDark ? 'modern-table-dark' : 'modern-table-light'"
+            density="comfortable"
+            fixed-header
+            height="500px"
             hover
           >
             <template #[`item.flag`]="{ item }">
               <v-chip
                 size="small"
-                variant="flat"
-                class="flag-chip"
-                :class="isOutgoing(item) ? 'flag-chip--out' : 'flag-chip--in'"
+                :color="isOutgoing(item) ? 'red-darken-1' : 'teal-darken-1'"
+                variant="tonal"
+                class="font-weight-bold"
               >
                 <v-icon start size="14">
                   {{ isOutgoing(item) ? 'mdi-arrow-up-bold-circle' : 'mdi-arrow-down-bold-circle' }}
@@ -62,7 +76,10 @@
             </template>
 
             <template #[`item.quantity`]="{ item }">
-              <span class="qty" :class="isOutgoing(item) ? 'qty--out' : 'qty--in'">
+              <span
+                class="font-weight-bold"
+                :class="isOutgoing(item) ? 'text-red-darken-1' : 'text-teal-accent-4'"
+              >
                 {{ formatQuantity(item) }}
               </span>
             </template>
@@ -76,14 +93,14 @@
             </template>
 
             <template #[`item.actions`]="{ item }">
-              <v-tooltip text="Edit" location="top">
+              <v-tooltip text="Edit Transaksi Asset" location="top">
                 <template #activator="{ props }">
                   <v-btn
                     v-bind="props"
                     icon="mdi-pencil-outline"
                     size="small"
                     variant="tonal"
-                    :color="accentColor"
+                    :color="isDark ? 'teal-accent-3' : 'teal-darken-1'"
                     @click="openEditAssetDialog(item)"
                   />
                 </template>
@@ -93,119 +110,165 @@
         </v-card-text>
       </v-card>
 
-      <!-- ========== UPDATE DIALOG ========== -->
-      <v-dialog v-model="dialogUpdateAssetDetail" max-width="620px" persistent>
-        <v-card class="surface-card detail-dialog" :class="{ 'is-dark': isDark }" rounded="xl" elevation="0">
-          <div class="section-head">
-            <div class="icon-tile"><v-icon icon="mdi-pencil-outline" size="20" /></div>
-            <div>
-              <h2 class="section-title">Update Asset</h2>
-              <p class="section-caption">Perbarui informasi dan pergerakan stok</p>
+      <!-- ================= UPDATE DIALOG ================= -->
+      <v-dialog v-model="dialogUpdateAssetDetail" max-width="600px" persistent>
+        <v-card
+          class="surface-card overflow-hidden"
+          :class="{ 'is-dark': isDark }"
+          rounded="xl"
+          elevation="12"
+        >
+          <!-- Unified Emerald/Teal Dialog Header -->
+          <div class="dialog-header pa-5 d-flex align-center justify-space-between">
+            <div class="d-flex align-center ga-3">
+              <v-avatar color="rgba(255, 255, 255, 0.18)" size="42" rounded="lg">
+                <v-icon color="white" size="22">mdi-pencil-outline</v-icon>
+              </v-avatar>
+              <div>
+                <div class="text-subtitle-1 font-weight-bold text-white">Update Mutasi Asset</div>
+                <div class="text-caption text-white" style="opacity: 0.85;">
+                  Perbarui informasi dan jumlah pergerakan stok asset
+                </div>
+              </div>
             </div>
+
+            <v-btn
+              icon="mdi-close"
+              variant="text"
+              color="white"
+              size="small"
+              @click="dialogUpdateAssetDetail = false"
+            />
           </div>
 
-          <v-card-text class="pa-6 pb-2">
-            <v-autocomplete
-              v-model="assetToUpdate.item_id"
-              :items="mItems"
-              item-title="item_name"
-              item-value="id"
-              label="Asset Name"
-              variant="outlined"
-              rounded="lg"
-              prepend-inner-icon="mdi-cube-outline"
-              required
-            />
-            <v-autocomplete
-              v-model="assetToUpdate.owner_id"
-              :items="assetOwners"
-              item-title="name"
-              item-value="id"
-              label="Owner Name"
-              variant="outlined"
-              rounded="lg"
-              prepend-inner-icon="mdi-account-outline"
-              required
-            />
+          <v-card-text class="pa-6">
+            <v-row dense>
+              <v-col cols="12" sm="6">
+                <div class="mb-3">
+                  <label class="field-label d-block mb-1">Nama Asset *</label>
+                  <v-autocomplete
+                    v-model="assetToUpdate.item_id"
+                    :items="mItems"
+                    item-title="item_name"
+                    item-value="id"
+                    variant="outlined"
+                    density="comfortable"
+                    rounded="lg"
+                    prepend-inner-icon="mdi-cube-outline"
+                    hide-details="auto"
+                    class="modern-field"
+                    required
+                  />
+                </div>
+              </v-col>
 
-            <div class="mb-4">
-              <label class="field-label">Tipe Transaksi (Stock Movement)</label>
-              <v-btn-toggle
-                v-model="assetToUpdate.flag"
-                mandatory
-                divided
-                rounded="lg"
-                variant="outlined"
-                density="comfortable"
-                class="segmented"
-              >
-                <v-btn
-                  v-for="option in flagOptions"
-                  :key="option.value"
-                  :value="option.value"
-                  :prepend-icon="option.icon"
-                  :class="['segmented__btn', option.className]"
+              <v-col cols="12" sm="6">
+                <div class="mb-3">
+                  <label class="field-label d-block mb-1">Owner *</label>
+                  <v-autocomplete
+                    v-model="assetToUpdate.owner_id"
+                    :items="assetOwners"
+                    item-title="name"
+                    item-value="id"
+                    variant="outlined"
+                    density="comfortable"
+                    rounded="lg"
+                    prepend-inner-icon="mdi-account-outline"
+                    hide-details="auto"
+                    class="modern-field"
+                    required
+                  />
+                </div>
+              </v-col>
+            </v-row>
+
+            <v-row dense class="mb-3">
+              <v-col cols="12" sm="7">
+                <label class="field-label d-block mb-1">Tipe Transaksi</label>
+                <v-btn-toggle
+                  v-model="assetToUpdate.flag"
+                  mandatory
+                  divided
+                  rounded="lg"
+                  variant="outlined"
+                  density="comfortable"
+                  class="segmented w-100"
                 >
-                  {{ option.label }}
-                </v-btn>
-              </v-btn-toggle>
-            </div>
+                  <v-btn
+                    v-for="option in flagOptions"
+                    :key="option.value"
+                    :value="option.value"
+                    :prepend-icon="option.icon"
+                    :class="['segmented__btn', option.className]"
+                  >
+                    {{ option.label }}
+                  </v-btn>
+                </v-btn-toggle>
+              </v-col>
 
-            <v-text-field
-              v-model.number="assetToUpdate.quantity"
-              label="Quantity"
-              type="number"
-              variant="outlined"
-              rounded="lg"
-              prepend-inner-icon="mdi-counter"
-              min="1"
-              required
-            />
+              <v-col cols="12" sm="5">
+                <label class="field-label d-block mb-1">Quantity *</label>
+                <v-text-field
+                  v-model.number="assetToUpdate.quantity"
+                  type="number"
+                  variant="outlined"
+                  density="comfortable"
+                  rounded="lg"
+                  prepend-inner-icon="mdi-counter"
+                  hide-details="auto"
+                  min="1"
+                  class="modern-field"
+                  required
+                />
+              </v-col>
+            </v-row>
 
             <!-- Optional Pricing -->
-            <div class="pricing-box mb-5">
-              <div class="d-flex align-center justify-space-between ga-4">
-                <div class="d-flex align-center ga-3">
-                  <div class="icon-tile icon-tile--sm" :class="{ 'icon-tile--muted': !showEditPricing }">
-                    <v-icon icon="mdi-cash-multiple" size="18" />
-                  </div>
+            <div class="pricing-box my-4 pa-3 rounded-lg">
+              <div class="d-flex align-center justify-space-between ga-3">
+                <div class="d-flex align-center ga-2">
+                  <v-icon size="20" :color="showEditPricing ? 'teal-darken-1' : 'grey'">
+                    mdi-cash-multiple
+                  </v-icon>
                   <div>
-                    <div class="pricing-title">Atur Modal &amp; Harga Jual (Opsional)</div>
-                    <div class="section-caption">
-                      Aktifkan bila ingin mencatat Cost of Goods (COGS) dan Selling Price
-                    </div>
+                    <div class="text-body-2 font-weight-semibold">Atur Modal &amp; Harga Jual</div>
+                    <div class="text-caption muted-text">Opsional (COGS &amp; Selling Price)</div>
                   </div>
                 </div>
-                <v-switch v-model="showEditPricing" color="primary" density="compact" hide-details inset />
+                <v-switch v-model="showEditPricing" color="teal" density="compact" hide-details inset />
               </div>
 
               <v-expand-transition>
-                <div v-if="showEditPricing" class="pricing-fields">
-                  <v-row>
+                <div v-if="showEditPricing" class="mt-3 pt-3 pricing-divider">
+                  <v-row dense>
                     <v-col cols="12" sm="6">
+                      <label class="field-label d-block mb-1">Cost of Goods (COGS)</label>
                       <v-text-field
                         v-model.number="assetToUpdate.cogs"
-                        label="Cost of Goods (COGS)"
-                        prepend-inner-icon="mdi-cash-multiple"
+                        prefix="Rp"
                         type="number"
                         variant="outlined"
+                        density="compact"
                         rounded="lg"
                         clearable
                         min="0"
                         hide-details
+                        class="modern-field"
                       />
                     </v-col>
                     <v-col cols="12" sm="6">
+                      <label class="field-label d-block mb-1">Selling Price</label>
                       <v-text-field
                         v-model.number="assetToUpdate.selling_price"
-                        label="Selling Price"
-                        prepend-inner-icon="mdi-currency-usd"
+                        prefix="Rp"
                         type="number"
                         variant="outlined"
+                        density="compact"
                         rounded="lg"
                         clearable
                         min="0"
                         hide-details
+                        class="modern-field"
                       />
                     </v-col>
                   </v-row>
@@ -213,38 +276,52 @@
               </v-expand-transition>
             </div>
 
-            <v-textarea
-              v-model="assetToUpdate.description"
-              label="Description"
-              variant="outlined"
-              rounded="lg"
-              rows="3"
-              auto-grow
-              prepend-inner-icon="mdi-note-text-outline"
-            />
+            <div>
+              <label class="field-label d-block mb-1">Description</label>
+              <v-textarea
+                v-model="assetToUpdate.description"
+                variant="outlined"
+                density="comfortable"
+                rounded="lg"
+                rows="2"
+                auto-grow
+                hide-details="auto"
+                prepend-inner-icon="mdi-note-text-outline"
+                class="modern-field"
+              />
+            </div>
           </v-card-text>
 
-          <v-card-actions class="pa-4 pt-0">
-            <v-spacer />
-            <v-btn class="cancel-btn" variant="text" rounded="lg" @click="dialogUpdateAssetDetail = false">
-              Cancel
+          <v-divider />
+
+          <v-card-actions class="dialog-footer justify-end pa-4 ga-2">
+            <v-btn
+              variant="text"
+              :color="isDark ? 'grey-lighten-1' : 'grey-darken-2'"
+              rounded="lg"
+              class="text-none"
+              @click="dialogUpdateAssetDetail = false"
+            >
+              Batal
             </v-btn>
             <v-btn
-              class="primary-btn"
+              color="teal-darken-1"
+              variant="elevated"
               rounded="lg"
               prepend-icon="mdi-content-save-outline"
+              class="text-white text-none font-weight-bold px-5"
               :loading="loadingButtonUpdate"
               @click="onUpdateAsset"
             >
-              Update
+              Simpan Perubahan
             </v-btn>
           </v-card-actions>
         </v-card>
       </v-dialog>
 
-      <!-- ========== FEEDBACK ========== -->
-      <SnackbarError v-model="validationShowError" :messages="validationErrorMessages" :timeout="2000" />
-      <SnackbarSuccess v-model="hasSaved" message="Action completed successfully!" :timeout="2000" />
+      <!-- ================= FEEDBACK ================= -->
+      <SnackbarError v-model="validationShowError" :messages="validationErrorMessages" :timeout="2500" />
+      <SnackbarSuccess v-model="hasSaved" message="Data mutasi asset berhasil diperbarui!" :timeout="2500" />
     </v-container>
   </div>
 </template>
@@ -259,16 +336,9 @@ import { useGlobal } from '@/composables/useGlobal';
 import { useMasterItem } from '@/composables/useMasterItem';
 import { SnackbarError, SnackbarSuccess } from '@/components/globalComponent';
 
-/* ------------------------------------------------------*
- * THEME                                                 *
- * ----------------------------------------------------- */
 const theme = useTheme();
 const isDark = computed(() => theme.global.current.value.dark);
-const accentColor = computed(() => (isDark.value ? 'blue-lighten-2' : 'blue-darken-2'));
 
-/* ------------------------------------------------------*
- * COMPOSABLES                                           *
- * ----------------------------------------------------- */
 const {
   formatPrice,
   validationErrorMessages,
@@ -294,17 +364,11 @@ const {
   resetAssetDetail,
 } = useAsset();
 
-/* ------------------------------------------------------*
- * STATIC CONFIG                                         *
- * ----------------------------------------------------- */
 const flagOptions = [
-  { value: 'MASUK', label: 'Stock Masuk', icon: 'mdi-arrow-down-bold-circle-outline', className: 'segmented__btn--in' },
-  { value: 'KELUAR', label: 'Stock Keluar', icon: 'mdi-arrow-up-bold-circle-outline', className: 'segmented__btn--out' },
+  { value: 'MASUK', label: 'Masuk', icon: 'mdi-arrow-down-bold-circle-outline', className: 'segmented__btn--in' },
+  { value: 'KELUAR', label: 'Keluar', icon: 'mdi-arrow-up-bold-circle-outline', className: 'segmented__btn--out' },
 ] as const;
 
-/* ------------------------------------------------------*
- * STATE                                                 *
- * ----------------------------------------------------- */
 const route = useRoute();
 const ownerId = Number(route.params.owner_id);
 const itemId = Number(route.params.item_id);
@@ -312,12 +376,8 @@ const itemId = Number(route.params.item_id);
 const dialogUpdateAssetDetail = ref(false);
 const showEditPricing = ref(false);
 
-/* ------------------------------------------------------*
- * HELPERS                                               *
- * ----------------------------------------------------- */
 type StockRow = Pick<Asset, 'flag' | 'quantity'>;
 
-/** Menjalankan aksi async dan menampilkan error lewat snackbar bila gagal. */
 const runSafely = async (action: () => Promise<unknown>) => {
   try {
     await action();
@@ -326,21 +386,16 @@ const runSafely = async (action: () => Promise<unknown>) => {
   }
 };
 
-/** Baris dianggap stok keluar bila flag KELUAR atau quantity negatif. */
 const isOutgoing = (row: StockRow) => row.flag === 'KELUAR' || row.quantity < 0;
 
-/** Menampilkan quantity bertanda: +5 untuk masuk, -5 untuk keluar. */
 const formatQuantity = (row: StockRow) => {
   const amount = Math.abs(row.quantity);
   return isOutgoing(row) ? `-${amount}` : `+${amount}`;
 };
 
-/* ------------------------------------------------------*
- * ACTIONS                                               *
- * ----------------------------------------------------- */
 const openEditAssetDialog = (asset: Asset) => {
   showEditPricing.value = Boolean(
-    (asset.cogs && asset.cogs > 0) || (asset.selling_price && asset.selling_price > 0),
+    (asset.cogs && asset.cogs > 0) || (asset.selling_price && asset.selling_price > 0)
   );
 
   Object.assign(assetToUpdate, {
@@ -353,7 +408,6 @@ const openEditAssetDialog = (asset: Asset) => {
   dialogUpdateAssetDetail.value = true;
 };
 
-/** Menyusun payload update; harga hanya dikirim bila pricing diaktifkan. */
 const buildUpdatePayload = () => ({
   ...assetToUpdate,
   quantity: Number(assetToUpdate.quantity),
@@ -374,9 +428,6 @@ const onLoadAssetDetail = () => {
   return runSafely(() => loadAssetDetail(ownerId, itemId));
 };
 
-/* ------------------------------------------------------*
- * LIFECYCLE                                             *
- * ----------------------------------------------------- */
 onMounted(() => {
   onLoadAssetDetail();
   runSafely(loadOwners);
@@ -385,383 +436,195 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* ======================================================
- * THEME TOKENS — sama dengan halaman Asset Management.
- * Dialog di-teleport keluar dari halaman, jadi token
- * dideklarasikan juga untuk .detail-dialog.
- * ====================================================== */
-.detail-page,
-.detail-dialog {
-  /* Warna primary Vuetify (fokus input, switch, loader) khusus komponen ini */
-  --v-theme-primary: 37, 99, 235;
-
-  --accent-from: #2f7cf6;
-  --accent-to: #0ea5e9;
-  --accent-soft: rgba(47, 124, 246, 0.1);
-  --accent-glow: rgba(47, 124, 246, 0.35);
-
-  --page-bg: #f3f8ff;
-  --surface: #ffffff;
-  --border: #d3e4fa;
-  --shadow: 0 1px 2px rgba(30, 64, 120, 0.05), 0 10px 28px rgba(30, 64, 120, 0.07);
-  --text: #0b1f3a;
-  --muted: #5b7090;
-
-  --banner-bg: linear-gradient(120deg, #3b82f6 0%, #38bdf8 100%);
-  --banner-title: #ffffff;
-  --banner-sub: rgba(255, 255, 255, 0.9);
-  --head-bg: #e0f0ff;
-  --th-bg: #dcecff;
-  --row-hover: #eaf4ff;
-  --box-bg: #f5faff;
-
-  --success: #059669;
-  --success-soft: rgba(16, 185, 129, 0.12);
-  --danger: #e11d48;
-  --danger-soft: rgba(244, 63, 94, 0.12);
-}
-
-.detail-page.is-dark,
-.detail-dialog.is-dark {
-  --v-theme-primary: 96, 165, 250;
-
-  --accent-from: #3b82f6;
-  --accent-to: #38bdf8;
-  --accent-soft: rgba(96, 165, 250, 0.14);
-  --accent-glow: rgba(59, 130, 246, 0.35);
-
-  --page-bg: #060d1a;
-  --surface: #0c1628;
-  --border: rgba(147, 197, 253, 0.12);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 34px rgba(0, 0, 0, 0.4);
-  --text: #e6f0ff;
-  --muted: #8aa4c8;
-
-  --banner-bg: linear-gradient(120deg, #1d4ed8 0%, #0284c7 100%);
-  --head-bg: rgba(59, 130, 246, 0.07);
-  --th-bg: rgba(59, 130, 246, 0.08);
-  --row-hover: rgba(59, 130, 246, 0.1);
-  --box-bg: rgba(59, 130, 246, 0.04);
-
-  --success: #34d399;
-  --success-soft: rgba(52, 211, 153, 0.14);
-  --danger: #fb7185;
-  --danger-soft: rgba(251, 113, 133, 0.14);
-}
-
-/* ======================================================
- * LAYOUT
- * ====================================================== */
+/* =====================================================
+   PAGE & SURFACE (NEUTRAL CHARCOAL DARK MODE)
+===================================================== */
 .detail-page {
-  background-color: var(--page-bg);
   min-height: 100vh;
+  background-color: #f8fafc;
+  color: #0f172a;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-.detail-container {
-  max-width: 1100px;
-}
-
-.back-btn {
-  text-transform: none;
-  font-weight: 500;
-  letter-spacing: 0;
-}
-
-/* ======================================================
- * HEADER BANNER (biru cerah)
- * ====================================================== */
-.page-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 24px 28px;
-  border-radius: 24px;
-  background: var(--banner-bg);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 10px 28px var(--accent-glow);
-}
-
-.detail-page.is-dark .page-banner {
-  border-color: var(--border);
+.detail-page.is-dark {
+  background-color: #121214;
+  color: #f4f4f5;
 }
 
 .page-title {
-  font-size: 1.6rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--banner-title);
+  color: #0f172a;
+  letter-spacing: -0.4px;
 }
 
-.page-subtitle {
-  margin-top: 2px;
-  font-size: 0.9rem;
-  color: var(--banner-sub);
+.is-dark .page-title {
+  color: #fafafa;
 }
 
-.count-chip {
-  background: #ffffff !important;
-  color: var(--accent-from) !important;
-  font-weight: 600;
-  box-shadow: 0 4px 12px rgba(30, 64, 120, 0.12);
+.page-subtitle,
+.muted-text {
+  color: #64748b;
 }
 
-.detail-page.is-dark .count-chip {
-  background: rgba(255, 255, 255, 0.1) !important;
-  color: #ffffff !important;
-  box-shadow: none;
+.is-dark .page-subtitle,
+.is-dark .muted-text {
+  color: #a1a1aa;
 }
 
-/* ======================================================
- * ICON TILE
- * ====================================================== */
-.icon-tile {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  color: #ffffff;
-  background: linear-gradient(135deg, var(--accent-from), var(--accent-to));
-  box-shadow: 0 6px 14px var(--accent-glow);
-  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.icon-tile--lg {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-}
-
-.icon-tile--sm {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-}
-
-.icon-tile--white {
-  color: var(--accent-from);
-  background: #ffffff;
-  box-shadow: 0 6px 16px rgba(30, 64, 120, 0.15);
-}
-
-.detail-page.is-dark .icon-tile--white {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: none;
-}
-
-.icon-tile--muted {
-  color: var(--muted);
-  background: var(--accent-soft);
-  box-shadow: none;
-}
-
-/* ======================================================
- * SURFACE CARD & SECTION HEAD (bar biru muda)
- * ====================================================== */
 .surface-card {
-  overflow: hidden;
-  background-color: var(--surface) !important;
-  border: 1px solid var(--border) !important;
-  box-shadow: var(--shadow) !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 10px 28px -10px rgba(15, 23, 42, 0.07) !important;
 }
 
-.section-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 18px 24px;
-  background-color: var(--head-bg);
-  border-bottom: 1px solid var(--border);
+.is-dark .surface-card,
+.surface-card.is-dark {
+  background-color: #1e1e24 !important;
+  color: #f4f4f5 !important;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.65) !important;
 }
 
-.section-title {
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: var(--text);
+/* =====================================================
+   UNIFIED EMERALD / TEAL HEADERS
+===================================================== */
+.card-header,
+.dialog-header {
+  background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
 }
 
-.section-caption {
-  font-size: 0.78rem;
-  color: var(--muted);
+.is-dark .card-header,
+.is-dark .dialog-header {
+  background: linear-gradient(135deg, #0f766e 0%, #059669 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.dialog-footer {
+  background-color: #f8fafc;
+}
+
+.is-dark .dialog-footer {
+  background-color: #18181d;
 }
 
 .field-label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: var(--muted);
-}
-
-/* ======================================================
- * TABLE
- * ====================================================== */
-.detail-table {
-  background: transparent !important;
-  color: var(--text);
-}
-
-.detail-table :deep(.v-table__wrapper) {
-  background-color: transparent !important;
-}
-
-.detail-table :deep(thead) {
-  background-color: var(--th-bg);
-}
-
-.detail-table :deep(th) {
-  padding: 12px 16px !important;
-  color: var(--muted) !important;
-  font-size: 0.72rem;
-  font-weight: 600 !important;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  border-bottom: 1px solid var(--border) !important;
-}
-
-.detail-table :deep(td) {
-  padding: 14px 16px !important;
-  color: var(--text) !important;
-  border-bottom: 1px solid var(--border) !important;
-}
-
-.detail-table :deep(tbody tr:last-child td) {
-  border-bottom: none !important;
-}
-
-.detail-table :deep(tbody tr:hover td) {
-  background-color: var(--row-hover) !important;
-}
-
-/* Chip & angka stok masuk / keluar */
-.flag-chip {
+  font-size: 0.82rem;
   font-weight: 600;
+  color: #334155;
 }
 
-.flag-chip--in {
-  color: var(--success) !important;
-  background-color: var(--success-soft) !important;
+.is-dark .field-label {
+  color: #d4d4d8;
 }
 
-.flag-chip--out {
-  color: var(--danger) !important;
-  background-color: var(--danger-soft) !important;
-}
-
-.qty {
-  font-weight: 700;
-}
-
-.qty--in {
-  color: var(--success);
-}
-
-.qty--out {
-  color: var(--danger);
-}
-
-/* ======================================================
- * SEGMENTED CONTROL (Stock Masuk / Keluar)
- * ====================================================== */
 .segmented {
-  width: 100%;
-  height: 56px !important;
-  border-color: var(--border) !important;
+  height: 48px !important;
+  border-color: #cbd5e1 !important;
+}
+
+.is-dark .segmented {
+  border-color: rgba(255, 255, 255, 0.16) !important;
 }
 
 .segmented__btn {
   flex: 1;
   height: 100% !important;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
-  color: var(--muted);
-  border-color: var(--border) !important;
 }
 
 .segmented__btn--in.v-btn--active {
-  color: var(--success);
-  background-color: var(--success-soft);
+  color: #0d9488 !important;
+  background-color: rgba(13, 148, 136, 0.14) !important;
 }
 
 .segmented__btn--out.v-btn--active {
-  color: var(--danger);
-  background-color: var(--danger-soft);
+  color: #e11d48 !important;
+  background-color: rgba(225, 29, 72, 0.14) !important;
 }
 
-/* ======================================================
- * PRICING BOX
- * ====================================================== */
 .pricing-box {
-  padding: 16px;
-  border-radius: 14px;
-  border: 1px dashed var(--border);
-  background-color: var(--box-bg);
+  background-color: #f8fafc;
+  border: 1px dashed #cbd5e1;
 }
 
-.pricing-title {
+.is-dark .pricing-box {
+  background-color: #16161b;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.pricing-divider {
+  border-top: 1px solid #e2e8f0;
+}
+
+.is-dark .pricing-divider {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+.is-dark :deep(.modern-field .v-field) {
+  background-color: #141418;
+}
+
+.is-dark :deep(.modern-field .v-field__outline) {
+  color: rgba(255, 255, 255, 0.16);
+}
+
+.is-dark :deep(.modern-field .v-field__input),
+.is-dark :deep(.modern-field .v-field__prefix),
+.is-dark :deep(.modern-field .v-icon) {
+  color: #f4f4f5 !important;
+}
+
+.modern-table-light {
+  background-color: #ffffff !important;
+}
+
+.modern-table-light :deep(thead th) {
+  background-color: #f8fafc !important;
+  color: #475569 !important;
+  font-weight: 700 !important;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.modern-table-light :deep(td) {
+  color: #1e293b !important;
   font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text);
+  border-bottom: 1px solid #f1f5f9 !important;
 }
 
-.pricing-fields {
-  margin-top: 16px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
+.modern-table-light :deep(tbody tr:hover td) {
+  background-color: #f0fdfa !important;
 }
 
-/* ======================================================
- * FORM CONTROLS (dialog)
- * ====================================================== */
-.detail-dialog :deep(.v-field) {
-  color: var(--text);
+.modern-table-dark {
+  background-color: #18181d !important;
+  color: #f4f4f5 !important;
 }
 
-.detail-dialog :deep(.v-field__outline) {
-  color: var(--border);
-  --v-field-border-opacity: 1;
+.modern-table-dark :deep(.v-table__wrapper) {
+  background-color: #18181d !important;
 }
 
-.detail-dialog :deep(.v-field:hover .v-field__outline) {
-  color: var(--accent-from);
+.modern-table-dark :deep(thead th) {
+  background-color: #121214 !important;
+  color: #d4d4d8 !important;
+  font-weight: 700 !important;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
 }
 
-.detail-dialog :deep(.v-field--focused .v-field__outline) {
-  color: rgb(var(--v-theme-primary));
+.modern-table-dark :deep(td) {
+  background-color: transparent !important;
+  color: #f4f4f5 !important;
+  font-size: 0.9rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
 }
 
-.detail-dialog :deep(.v-label),
-.detail-dialog :deep(.v-field__prepend-inner .v-icon) {
-  color: var(--muted);
-  opacity: 1;
-}
-
-/* ======================================================
- * BUTTONS
- * ====================================================== */
-.cancel-btn {
-  text-transform: none;
-  font-weight: 500;
-  color: var(--muted);
-}
-
-.primary-btn {
-  background: linear-gradient(135deg, var(--accent-from), var(--accent-to)) !important;
-  box-shadow: 0 8px 20px var(--accent-glow) !important;
-  color: #ffffff !important;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-  text-transform: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.primary-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 12px 26px var(--accent-glow) !important;
+.modern-table-dark :deep(tbody tr:hover td) {
+  background-color: rgba(255, 255, 255, 0.04) !important;
 }
 </style>

@@ -13,11 +13,13 @@ import type {
   TitipTabungRingkasan,
   TitipTabungStatus,
 } from '@/types';
+import { useFulfillmentPayment } from '@/composables/useFulfillmentPayment';
 import {
   fillAmbilSemuaSisa,
   getTodayYYYYMMDD,
   splitValidationErrors,
 } from '@/utils/titipTabungRules';
+import { isRateLimitError, notifyRateLimit } from '@/utils/globalErrorNotifier';
 
 export interface TitipTabungFormState {
   id: number | null;
@@ -50,6 +52,9 @@ const PENGAMBILAN_KNOWN_FIELDS = [
   'jumlah',
   'tanggal_ambil',
   'catatan',
+  'payment.amount',
+  'payment.payment_method_id',
+  'payment.payment_method',
 ] as const;
 
 const VOID_KNOWN_FIELDS = ['alasan'] as const;
@@ -76,6 +81,17 @@ function buildFullErrorMessages(error: unknown): string[] {
 }
 
 export function useTitipTabung() {
+  const {
+    paymentForm,
+    paymentMethodOptions,
+    activePaymentMethods,
+    loadActivePaymentMethods,
+    resetPayment,
+    fillPaymentFull,
+    onTogglePayment,
+    buildPayment,
+  } = useFulfillmentPayment();
+
   // List & Summary State
   const items = ref<TitipTabung[]>([]);
   const ringkasanList = ref<TitipTabungRingkasan[]>([]);
@@ -168,6 +184,11 @@ export function useTitipTabung() {
   };
 
   const notifyError = (error: unknown) => {
+    if (isRateLimitError(error)) {
+      notifyRateLimit(error);
+      return;
+    }
+
     snackbarError.messages = buildFullErrorMessages(error);
     snackbarError.show = true;
   };
@@ -251,10 +272,10 @@ export function useTitipTabung() {
     formNonFieldErrors.value = [];
   };
 
-  const openCreateDialog = () => {
-    resetForm();
-    dialogForm.value = true;
-  };
+  // const openCreateDialog = () => {
+  //   resetForm();
+  //   dialogForm.value = true;
+  // };
 
   const openEditDialog = (item: TitipTabung) => {
     resetForm();
@@ -285,12 +306,17 @@ export function useTitipTabung() {
     pengambilanForm.catatan = '';
     pengambilanFieldErrors.value = {};
     pengambilanNonFieldErrors.value = [];
+    resetPayment(Number(item.receivable?.remaining_amount ?? 0));
     dialogPengambilan.value = true;
   };
 
   const onFillSemuaSisa = () => {
     if (!activeItem.value) return;
     pengambilanForm.jumlah = fillAmbilSemuaSisa(activeItem.value.sisa);
+    const remaining = Number(activeItem.value.receivable?.remaining_amount ?? 0);
+    if (remaining > 0) {
+      fillPaymentFull(remaining);
+    }
   };
 
   const openVoidDialog = (pengambilan: Pengambilan) => {
@@ -361,6 +387,13 @@ export function useTitipTabung() {
           ? pengambilanForm.catatan.trim()
           : null,
     };
+
+    const payment = buildPayment(
+      Number(activeItem.value.receivable?.remaining_amount ?? 0)
+    );
+    if (payment) {
+      payload.payment = payment;
+    }
 
     const targetId = activeItem.value.id;
 
@@ -486,6 +519,11 @@ export function useTitipTabung() {
     pengambilanForm,
     pengambilanFieldErrors,
     pengambilanNonFieldErrors,
+    paymentForm,
+    paymentMethodOptions,
+    activePaymentMethods,
+    loadActivePaymentMethods,
+    onTogglePayment,
     voidReason,
     voidFieldErrors,
     voidNonFieldErrors,
@@ -495,7 +533,7 @@ export function useTitipTabung() {
     fetchDetail,
     fetchDropdownOptions,
     refreshAll,
-    openCreateDialog,
+    //openCreateDialog,
     openEditDialog,
     openDetailDialog,
     openPengambilanDialog,

@@ -3,6 +3,7 @@ import {
   SET_HASSAVED,
   SET_DATA_ASSET,
   SET_DATA_OWNER,
+  SET_DATA_ACTIVE_OWNER,
   SET_DATA_ASSET_DETAIL,
   SET_LOADING_BUTTON_CREATE,
   SET_LOADING_BUTTON_UPDATE,
@@ -22,6 +23,9 @@ const mutations: MutationTree<AssetState> = {
   },
   [SET_DATA_OWNER](state, payload: Owner[]) {
     state.owners = payload;
+  },
+  [SET_DATA_ACTIVE_OWNER](state, payload: Owner[]) {
+    state.activeOwners = payload;
   },
   [SET_LOADING](state, loading: boolean) {
     state.loading = loading;

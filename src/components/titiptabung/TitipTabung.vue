@@ -28,7 +28,7 @@
             >
               Muat Ulang
             </v-btn>
-            <v-btn
+            <!-- <v-btn
               variant="flat"
               color="white"
               class="font-weight-bold text-cyan-darken-3"
@@ -37,7 +37,7 @@
               @click="openCreateDialog"
             >
               Tambah Titip Tabung
-            </v-btn>
+            </v-btn> -->
           </v-col>
         </v-row>
       </v-sheet>
@@ -256,6 +256,27 @@
 
           <template #[`item.biaya`]="{ item }">
             {{ formatPrice(Number(item.biaya) || 0) }}
+          </template>
+
+          <template #[`item.receivable`]="{ item }">
+            <v-chip
+              v-if="isReceivablePaid(item.receivable)"
+              size="small"
+              variant="tonal"
+              color="teal-darken-2"
+              prepend-icon="mdi-check-circle-outline"
+            >
+              LUNAS
+            </v-chip>
+            <v-chip
+              v-else
+              size="small"
+              variant="tonal"
+              color="orange-darken-3"
+              prepend-icon="mdi-cash-clock"
+            >
+              Belum Lunas: {{ formatPrice(Number(item.receivable?.remaining_amount ?? 0)) }}
+            </v-chip>
           </template>
 
           <template #[`item.actions`]="{ item }">
@@ -597,6 +618,74 @@
                 :error-messages="pengambilanFieldErrors.catatan"
                 @update:model-value="clearPengambilanFieldError('catatan')"
               />
+
+              <v-sheet
+                v-if="activeItem?.receivable && Number(activeItem.receivable.remaining_amount) > 0"
+                variant="tonal"
+                rounded="lg"
+                class="pa-3 mt-1"
+              >
+                <div class="d-flex align-center ga-2 mb-1">
+                  <v-icon color="orange-darken-3" size="20">mdi-cash-clock</v-icon>
+                  <span class="font-weight-bold">Pembayaran Tagihan</span>
+                  <v-spacer />
+                  <v-chip size="x-small" variant="tonal" color="orange-darken-3">
+                    Sisa {{ formatPrice(Number(activeItem.receivable.remaining_amount)) }}
+                  </v-chip>
+                </div>
+
+                <v-checkbox
+                  v-model="paymentForm.enabled"
+                  label="Sekaligus catat pembayaran"
+                  density="compact"
+                  hide-details
+                  color="orange-darken-3"
+                  @update:model-value="onTogglePayment(Number(activeItem?.receivable?.remaining_amount ?? 0))"
+                />
+
+                <template v-if="paymentForm.enabled">
+                  <v-row dense class="mt-2">
+                    <v-col cols="12" sm="6">
+                      <v-text-field
+                        v-model.number="paymentForm.amount"
+                        type="number"
+                        min="1"
+                        :max="Number(activeItem.receivable.remaining_amount)"
+                        label="Nominal Bayar"
+                        prefix="Rp"
+                        variant="outlined"
+                        rounded="lg"
+                        :error-messages="pengambilanFieldErrors['payment.amount']"
+                      />
+                    </v-col>
+                    <v-col cols="12" sm="6">
+                      <v-select
+                        v-model="paymentForm.payment_method_id"
+                        :items="paymentMethodOptions"
+                        item-title="title"
+                        item-value="value"
+                        label="Metode Pembayaran"
+                        variant="outlined"
+                        rounded="lg"
+                        :error-messages="pengambilanFieldErrors['payment.payment_method_id']"
+                      />
+                    </v-col>
+                  </v-row>
+                  <div class="text-caption text-medium-emphasis">
+                    Nominal otomatis dibatasi maksimum sisa tagihan.
+                  </div>
+                </template>
+              </v-sheet>
+              <v-chip
+                v-else
+                size="small"
+                variant="tonal"
+                color="teal-darken-2"
+                prepend-icon="mdi-check-circle-outline"
+                class="mt-1"
+              >
+                Tagihan Sudah Lunas
+              </v-chip>
             </v-card-text>
 
             <v-card-actions class="px-5 pb-4">
@@ -616,7 +705,13 @@
                 class="text-white"
                 rounded="lg"
                 :loading="loadingAction"
-                :disabled="loadingAction"
+                :disabled="
+                  loadingAction ||
+                  (paymentForm.enabled &&
+                    (Number(paymentForm.amount) < 1 ||
+                      Number(paymentForm.amount) >
+                        Number(activeItem?.receivable?.remaining_amount ?? 0)))
+                "
               >
                 <v-icon start>mdi-content-save</v-icon>
                 Simpan Pengambilan
@@ -878,7 +973,7 @@ import { SnackbarError, SnackbarSuccess } from '@/components/globalComponent';
 import { useGlobal } from '@/composables/useGlobal';
 import { useAuth } from '@/composables/useAuth';
 import { useTitipTabung } from '@/composables/useTitipTabung';
-import type { TitipTabung } from '@/types';
+import type { ReceivableSnapshot, TitipTabung } from '@/types';
 import {
   formatTanggalDDMMYYYY,
   getTitipTabungStatusColor,
@@ -925,6 +1020,10 @@ const {
   pengambilanForm,
   pengambilanFieldErrors,
   pengambilanNonFieldErrors,
+  paymentForm,
+  paymentMethodOptions,
+  loadActivePaymentMethods,
+  onTogglePayment,
   voidReason,
   voidFieldErrors,
   voidNonFieldErrors,
@@ -933,7 +1032,7 @@ const {
   fetchRingkasan,
   fetchDropdownOptions,
   refreshAll,
-  openCreateDialog,
+  //openCreateDialog,
   openEditDialog,
   openDetailDialog,
   openPengambilanDialog,
@@ -954,6 +1053,7 @@ const tableHeaders = [
   { title: 'Tanggal Titip', key: 'tanggal_titip', sortable: false },
   { title: 'Status', key: 'status', align: 'center' as const, sortable: false },
   { title: 'Biaya', key: 'biaya', align: 'end' as const, sortable: false },
+  { title: 'Status Bayar', key: 'receivable', align: 'center' as const, sortable: false },
   { title: 'Aksi', key: 'actions', align: 'center' as const, sortable: false },
 ];
 
@@ -964,6 +1064,14 @@ const statusFilterOptions = [
   { title: 'Selesai', value: 'selesai' },
   { title: 'Dibatalkan', value: 'dibatalkan' },
 ];
+
+const isReceivablePaid = (receivable?: ReceivableSnapshot | null) => {
+  if (!receivable) return true;
+  return (
+    String(receivable.status).toUpperCase() === 'PAID' ||
+    Number(receivable.remaining_amount) <= 0
+  );
+};
 
 const calcProgress = (item: TitipTabung): number => {
   const total = Number(item.jumlah || 0);
@@ -1175,6 +1283,7 @@ onMounted(() => {
   fetchList();
   fetchRingkasan();
   fetchDropdownOptions();
+  loadActivePaymentMethods().catch(() => undefined);
 });
 </script>
 

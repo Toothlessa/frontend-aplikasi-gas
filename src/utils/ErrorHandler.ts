@@ -1,3 +1,5 @@
+import { buildRateLimitMessage, markRateLimitError } from '@/utils/globalErrorNotifier';
+
 type ErrorMessageMapper = (message: string) => string;
 
 export class errorHandler {
@@ -24,6 +26,10 @@ export class errorHandler {
     };
 
     const data = axiosError.response?.data;
+
+    if (axiosError.response?.status === 429) {
+      return markRateLimitError([buildRateLimitMessage(error)], error);
+    }
 
     // 0️⃣ akses ditolak karena role tidak cukup
     if (axiosError.response?.status === 403) {

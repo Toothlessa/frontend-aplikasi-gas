@@ -1,5 +1,5 @@
 import AxiosInstance from "./AxiosInstance";
-import { ReceivablePaymentPayload } from "@/types";
+import { ReceivableManualPayload, ReceivablePaymentPayload, ReceivableVoidPayload } from "@/types";
 
 export const ReceivableApi = {
   fetchAll: (status?: string, customerId?: number) =>
@@ -24,7 +24,13 @@ export const ReceivableApi = {
 
   fetchSummary: () => AxiosInstance.get('receivables/summary'),
 
+  createManual: (data: ReceivableManualPayload) =>
+    AxiosInstance.post('receivables', data),
+
   addPayment: (id: number, data: ReceivablePaymentPayload) =>
     AxiosInstance.post(`receivables/${id}/payments`, data),
+
+  voidReceivable: (id: number, data?: ReceivableVoidPayload) =>
+    AxiosInstance.post(`receivables/${id}/void`, data ?? {}),
 };
 

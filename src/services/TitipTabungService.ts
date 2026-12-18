@@ -1,4 +1,5 @@
 import AxiosInstance from '@/api/AxiosInstance';
+import { buildRateLimitMessage, markRateLimitError } from '@/utils/globalErrorNotifier';
 import type {
   TitipTabung,
   TitipTabungFieldErrors,
@@ -41,6 +42,16 @@ function parseTitipTabungError(error: unknown): TitipTabungServiceError {
   const axiosError = error as AxiosErrorLike;
   const status = axiosError?.response?.status;
   const data = axiosError?.response?.data;
+
+  if (status === 429) {
+    return markRateLimitError(
+      new TitipTabungServiceError(
+        data?.message || buildRateLimitMessage(error),
+        429
+      ),
+      error
+    );
+  }
 
   if (status === 422) {
     return new TitipTabungServiceError(

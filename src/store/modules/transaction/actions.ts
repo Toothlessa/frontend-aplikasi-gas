@@ -10,7 +10,8 @@ import {
     SET_HASSAVED, SET_LAST_WARNINGS, SET_LOADING, 
     SET_LOADING_BUTTON_CREATE, 
     SET_LOADING_BUTTON_UPDATE, 
-    SET_LOADING_ONE 
+    SET_LOADING_ONE,
+    VOID_TRANSACTION
 } from "@/store/storeconstant";
 import { RootState } from "@/store/types";
 import { TransactionState } from "@/types/Transaction";
@@ -43,6 +44,18 @@ const actions: ActionTree<TransactionState, RootState> = {
         }, 2000);
         }
         
+    },
+
+    async [VOID_TRANSACTION] ({ commit, dispatch }, payload: { id: number; reason?: string | null }) {
+        try {
+            const warnings = await TransactionService.voidTransaction(payload.id, payload.reason);
+            commit(SET_LAST_WARNINGS, warnings);
+            dispatch(LOAD_OUTSTANDING_TRANSACTION);
+            return warnings;
+        } catch (e) {
+            console.error('Failed to void transaction : ', e);
+            throw e;
+        }
     },
 
     async[LOAD_TRANSACTION_BY_DATE]({ commit }, date) {

@@ -1,5 +1,28 @@
-export type ReceivableStatus = 'UNPAID' | 'PARTIAL' | 'PAID';
+export type ReceivableStatus = 'UNPAID' | 'PARTIAL' | 'PAID' | 'VOID';
 export type ReceivablePaymentMethod = 'CASH' | 'TRANSFER' | 'QRIS' | 'DEBIT' | 'PARTIAL';
+
+/**
+ * Ringkasan piutang yang ikut dikirim pada resource pengiriman, titip tabung,
+ * dan pending titip/kirim di dashboard.
+ */
+export interface ReceivableSnapshot {
+  id: number;
+  invoice_number?: string;
+  status: string;
+  total_amount: number;
+  paid_amount: number;
+  remaining_amount: number;
+}
+
+/**
+ * Objek pembayaran opsional yang dapat dikirim bersama pemenuhan pengiriman
+ * atau pengambilan titip tabung agar pelunasan dicatat secara atomik.
+ */
+export interface FulfillmentPayment {
+  amount: number;
+  payment_method_id?: number | null;
+  payment_method?: string;
+}
 
 export interface ReceivableItem {
   id: number;
@@ -23,6 +46,7 @@ export interface ReceivablePayment {
   payment_date?: string;
   amount: number;
   payment_method: ReceivablePaymentMethod | string;
+  payment_method_id?: number | null;
   description?: string;
   created_at?: string;
 }
@@ -39,6 +63,7 @@ export interface ReceivableCustomer {
 export interface Receivable {
   id: number;
   invoice_number: string;
+  trx_number?: string | null;
   customer_id?: number;
   source_id?: number;
   source_type?: string;
@@ -71,7 +96,29 @@ export interface ReceivableSummary {
 export interface ReceivablePaymentPayload {
   amount: number;
   payment_method: ReceivablePaymentMethod | string;
+  payment_method_id?: number | null;
   description?: string;
+}
+
+export interface ReceivableManualItemPayload {
+  item_id: number | null;
+  qty: number;
+  price: number;
+}
+
+export interface ReceivableManualPayload {
+  customer_id: number | null;
+  invoice_date: string;
+  due_date?: string | null;
+  total_amount: number;
+  paid_amount?: number;
+  notes: string;
+  payment_method_id?: number | null;
+  items?: ReceivableManualItemPayload[];
+}
+
+export interface ReceivableVoidPayload {
+  reason?: string | null;
 }
 
 export interface HeaderReceivable {
@@ -91,11 +138,16 @@ export interface ReceivableState {
   loading: boolean;
   loadingSummary: boolean;
   loadingPayment: boolean;
+  loadingVoid: boolean;
+  loadingCreate: boolean;
   hasSaved: boolean;
+  hasVoided: boolean;
+  hasCreated: boolean;
 }
 
 export const headerReceivable: HeaderReceivable[] = [
   { title: 'No. Invoice', key: 'invoice_number', align: 'start', sortable: true, class: 'text-subtitle-1' },
+  { title: 'No. Transaksi', key: 'trx_number', align: 'start' },
   { title: 'Customer', key: 'customer', align: 'start', sortable: true, class: 'text-subtitle-1' },
   { title: 'Total Tagihan', key: 'total_amount', align: 'end', sortable: true, class: 'text-subtitle-1' },
   { title: 'Terbayar', key: 'paid_amount', align: 'end', sortable: true, class: 'text-subtitle-1' },

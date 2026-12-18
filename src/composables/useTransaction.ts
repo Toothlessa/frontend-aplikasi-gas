@@ -3,12 +3,14 @@ import {
   CREATE_TRANSACTION,
   LOAD_LAST_30_DAYS_TRANSACTION,
   LOAD_OUTSTANDING_TRANSACTION,
-  LOAD_TRANSACTION_BY_DATE
+  LOAD_TRANSACTION_BY_DATE,
+  VOID_TRANSACTION
 } from "@/store/storeconstant";
 import {
   headerOutstanding,
   headerTransaction,
-  Transaction
+  Transaction,
+  FulfillmentType
 } from "@/types/Transaction";
 import { computed, reactive, ref } from "vue";
 import { useTheme } from "vuetify/lib/framework.mjs";
@@ -26,6 +28,10 @@ export function useTransaction() {
   const DialogDate = ref(false);
   const DialogUpdate = ref(false);
   const DialogUpdateDescription = ref(false);
+  const DialogVoid = ref(false);
+  const voidTarget = ref<Transaction | null>(null);
+  const voidReason = ref('');
+  const loadingVoid = ref(false);
 
   // UI State
   const isEditAmt = ref(false);
@@ -48,6 +54,12 @@ export function useTransaction() {
   /* -----------------------------------------------------*
    * LOCALS FUNCTIONS                                     *
    * -----------------------------------------------------*/
+  const getDefaultPaymentMethodId = (): number | null => {
+    const methods = store.state.paymentmethod.activePaymentMethods;
+    const cash = methods.find((method) => method.code === 'CASH');
+    return cash?.id ?? methods[0]?.id ?? null;
+  };
+
   const transactionData = reactive<Partial<Transaction>>({
     amount: 19000,
     quantity: null,
@@ -57,7 +69,9 @@ export function useTransaction() {
     customer_id: null,
     item_id: store.getters['masteritem/getMItemsGasIsi']?.[0]?.id ?? undefined,
     payment_method: 'CASH',
+    payment_method_id: getDefaultPaymentMethodId(),
     paid_amount: null,
+    fulfillment_type: 'STANDARD',
   });
 
   const getDefaultItem = (currentItemId?: Transaction['item_id']): Partial<Transaction> => {
@@ -73,7 +87,9 @@ export function useTransaction() {
       stockId: 0,
       customer_id: null,
       payment_method: 'CASH',
+      payment_method_id: getDefaultPaymentMethodId(),
       paid_amount: null,
+      fulfillment_type: 'STANDARD',
     };
   };
 
@@ -108,7 +124,9 @@ export function useTransaction() {
       stockId: 0,
       item_id: currentItemId, // Pertahankan item_id yang aktif
       payment_method: 'CASH',
+      payment_method_id: getDefaultPaymentMethodId(),
       paid_amount: null,
+      fulfillment_type: 'STANDARD',
     });
 
     editedIndex.value = -1;
@@ -139,6 +157,21 @@ export function useTransaction() {
     return date.toISOString().split("T")[0];
   };
 
+  const fulfillmentOptions = [
+    { label: 'Ambil', value: 'STANDARD' as FulfillmentType, icon: 'mdi-store-check-outline', color: 'teal-darken-2' },
+    { label: 'Titip', value: 'TITIP' as FulfillmentType, icon: 'mdi-gas-cylinder', color: 'orange-darken-3' },
+    { label: 'Kirim', value: 'KIRIM' as FulfillmentType, icon: 'mdi-truck-delivery-outline', color: 'indigo-darken-2' },
+  ];
+
+  const onFulfillmentTypeChange = (type: FulfillmentType) => {
+    transactionData.fulfillment_type = type;
+    if (type === 'KIRIM') {
+      transactionData.amount = 20000;
+    } else if (transactionData.amount === 20000) {
+      transactionData.amount = 19000;
+    }
+  };
+
   const isPartialPayment = (item: any, value?: any): boolean => {
     if (!item && !value) return false;
     const raw = item?.raw || item || {};
@@ -153,8 +186,8 @@ export function useTransaction() {
 
     // 1. Check Paid-in-Full indicators FIRST
     const hasZeroRemaining = (raw.remaining_amount !== undefined && raw.remaining_amount !== null && Number(raw.remaining_amount) <= 0) ||
-                             (raw.sisa !== undefined && raw.sisa !== null && Number(raw.sisa) <= 0) ||
-                             (raw.receivable && raw.receivable.remaining_amount !== undefined && Number(raw.receivable.remaining_amount) <= 0);
+      (raw.sisa !== undefined && raw.sisa !== null && Number(raw.sisa) <= 0) ||
+      (raw.receivable && raw.receivable.remaining_amount !== undefined && Number(raw.receivable.remaining_amount) <= 0);
 
     const isPaidCoversTotal = totalAmount > 0 && paidAmount !== null && paidAmount >= totalAmount;
 
@@ -171,8 +204,8 @@ export function useTransaction() {
     const isExplicitCash = ['CASH', 'TUNAI', 'TRANSFER', 'QRIS', 'DEBIT'].includes(pm);
     if (isExplicitCash) {
       const hasPositiveRemaining = (raw.remaining_amount !== undefined && Number(raw.remaining_amount) > 0) ||
-                                   (raw.sisa !== undefined && Number(raw.sisa) > 0) ||
-                                   (raw.receivable && Number(raw.receivable.remaining_amount) > 0 && String(raw.receivable.status).toUpperCase() !== 'PAID');
+        (raw.sisa !== undefined && Number(raw.sisa) > 0) ||
+        (raw.receivable && Number(raw.receivable.remaining_amount) > 0 && String(raw.receivable.status).toUpperCase() !== 'PAID');
       if (!hasPositiveRemaining) {
         return false; // Confirmed LUNAS!
       }
@@ -219,16 +252,32 @@ export function useTransaction() {
     return false;
   };
 
+  const isVoidTransaction = (item?: Transaction | null): boolean =>
+    String(item?.status ?? '').toUpperCase() === 'VOID';
+
   const editTransaction = (item: Transaction) => {
+    if (isVoidTransaction(item)) {
+      return;
+    }
+
     console.log("ITEM DATA:", item);
     editedIndex.value = transactions.value.findIndex(t => t.id === item.id);
     const isPartial = isPartialPayment(item);
     const itemTotal = Number(item.total || ((Number(item.amount) || 0) * (Number(item.quantity) || 0)));
+    const receivablePayments =
+      item.receivable?.receivable_payments ?? item.receivable?.receivable_payment ?? [];
+    const firstPayment = receivablePayments[0];
+
     Object.assign(transactionUpdate, {
       ...item,
       total: itemTotal,
       payment_method: isPartial ? 'PARTIAL' : (item.payment_method === 'PARTIAL' ? 'CASH' : (item.payment_method || 'CASH')),
+      payment_method_id:
+        firstPayment?.payment_method_id ??
+        item.payment_method_id ??
+        getDefaultPaymentMethodId(),
       paid_amount: isPartial ? (item.paid_amount ?? 0) : (item.paid_amount ?? itemTotal),
+      fulfillment_type: item.fulfillment_type ?? 'STANDARD',
     });
 
     // Ensure customer_id is assigned as a number, as backend might return string
@@ -255,6 +304,38 @@ export function useTransaction() {
       resetTransactionUpdate();
       editedIndex.value = -1;
     }, 300);
+  };
+
+  const openVoidDialog = (item: Transaction) => {
+    if (isVoidTransaction(item)) {
+      return;
+    }
+
+    voidTarget.value = item;
+    voidReason.value = item.description ?? '';
+    DialogVoid.value = true;
+  };
+
+  const closeVoidDialog = () => {
+    DialogVoid.value = false;
+    setTimeout(() => {
+      voidTarget.value = null;
+      voidReason.value = '';
+    }, 300);
+  };
+
+  const submitVoid = async () => {
+    if (!voidTarget.value?.id) return;
+
+    loadingVoid.value = true;
+    try {
+      return await store.dispatch(`transaction/${VOID_TRANSACTION}`, {
+        id: voidTarget.value.id,
+        reason: voidReason.value || null,
+      });
+    } finally {
+      loadingVoid.value = false;
+    }
   };
 
   const checkIsSend = () => {
@@ -333,6 +414,10 @@ export function useTransaction() {
     DialogDate,
     DialogUpdate,
     DialogUpdateDescription,
+    DialogVoid,
+    voidTarget,
+    voidReason,
+    loadingVoid,
 
     // state
     search,
@@ -376,6 +461,7 @@ export function useTransaction() {
     getColorByDescription,
     getDateOptions,
     isPartialPayment,
+    isVoidTransaction,
 
     resetTransactionData,
     resetTransactionUpdate,
@@ -385,9 +471,15 @@ export function useTransaction() {
     updateDescriptionTransaction,
     editTransaction,
     close,
+    openVoidDialog,
+    closeVoidDialog,
+    submitVoid,
     checkIsSend,
     getTransactionByDate,
     fetchOustandingTransaction,
-    fetchLast30DaysSale
+    fetchLast30DaysSale,
+
+    fulfillmentOptions,
+    onFulfillmentTypeChange,
   };
 }

@@ -55,6 +55,13 @@ export interface StockDetail {
     item_code: string;
     category: string;
     stock: number;
+    stock_before: number;
+    stock_after: number;
+    movement_type: string;
+    reason: string | null;
+    transaction_id: number | null;
+    created_by: number | null;
+    created_by_name: string | null;
     created_at: Date;
 }
 
@@ -92,10 +99,12 @@ export const stockTableColumn: StockTableColumn[] = [
 
 export const stockDetailTableColumn: StockDetailTableColumn[] = [
     { key: 'no', align: 'center', title: 'No.' },
-    { key: 'item_name', align: 'start', title: 'Item Name' },
-    { key: 'item_code', align: 'start', title: 'Item Code' },
-    { key: 'category', align: 'start', title: 'Category' },
-    { key: 'stock', align: 'start', title: 'Stock Input' },
-    { key: 'created_at', align: 'start', title: 'Date' },
-    { key: 'actions', align: 'start', title: 'Actions', sortable: false }
+    { key: 'movement_type', align: 'center', title: 'Tipe' },
+    { key: 'stock', align: 'center', title: 'Perubahan' },
+    { key: 'stock_before', align: 'center', title: 'Stok Sebelum' },
+    { key: 'stock_after', align: 'center', title: 'Stok Sesudah' },
+    { key: 'reason', align: 'start', title: 'Alasan' },
+    { key: 'created_by_name', align: 'start', title: 'User' },
+    { key: 'created_at', align: 'start', title: 'Waktu' },
+    { key: 'actions', align: 'center', title: 'Aksi', sortable: false }
 ];

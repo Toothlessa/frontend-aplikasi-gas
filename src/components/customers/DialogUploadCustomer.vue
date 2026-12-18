@@ -1,75 +1,98 @@
 <template>
-  <v-dialog v-model="localDialog" max-width="550px" persistent>
-    <v-card class="elevation-16 rounded-xl shadow-lg">
-      <!-- Header -->
-      <v-card-title class="bg-gradient-to-r from-blue-darken-4 to-blue-darken-1 text-white text-h6 font-weight-bold d-flex align-center">
-        <v-icon start class="mr-3">mdi-cloud-upload-outline</v-icon>
-        Upload Customer Data
-      </v-card-title>
+  <v-dialog v-model="localDialog" max-width="540px" persistent>
+    <v-card
+      class="surface-card overflow-hidden"
+      :class="{ 'is-dark': isDark }"
+      rounded="xl"
+      elevation="12"
+    >
+      <!-- Unified Emerald/Teal Header -->
+      <div class="dialog-header pa-5 d-flex align-center justify-space-between">
+        <div class="d-flex align-center ga-3">
+          <v-avatar color="rgba(255, 255, 255, 0.18)" size="42" rounded="lg">
+            <v-icon color="white" size="24">mdi-cloud-upload-outline</v-icon>
+          </v-avatar>
+          <div>
+            <div class="text-subtitle-1 font-weight-bold text-white">
+              Import Data Pelanggan (CSV)
+            </div>
+            <div class="text-caption text-white" style="opacity: 0.85;">
+              Unggah file CSV untuk menambahkan data pelanggan secara massal
+            </div>
+          </div>
+        </div>
+
+        <v-btn
+          icon="mdi-close"
+          variant="text"
+          color="white"
+          size="small"
+          @click="$emit('close')"
+        />
+      </div>
 
       <!-- Body -->
-      <v-card-text class="pt-8 px-6">
-        <!-- File Input -->
+      <v-card-text class="pa-6">
+        <label class="field-label d-block mb-1">
+          Pilih File CSV <span class="text-error">*</span>
+        </label>
         <v-file-input
           :model-value="props.csvFile"
           @update:model-value="handleFileUpdate"
-          label="Select a CSV File"
+          placeholder="Klik untuk memilih file .csv"
           accept=".csv, text/csv"
           prepend-icon=""
-          prepend-inner-icon="mdi-paperclip"
-          variant="solo"
+          prepend-inner-icon="mdi-file-delimited-outline"
+          variant="outlined"
           density="comfortable"
-          color="blue-darken-3"
-          class="mb-4"
+          rounded="lg"
+          hide-details="auto"
+          class="modern-field mb-4"
           clearable
         />
 
-        <!-- Progress Bar -->
         <v-progress-linear
           v-if="uploading"
           indeterminate
-          color="blue-darken-3"
+          color="teal-darken-1"
           height="6"
           class="mb-2 rounded-pill"
         />
-        
-        <!-- Helper Text -->
-        <v-alert
-          v-else
-          density="compact"
-          type="info"
-          variant="tonal"
-          color="blue-darken-3"
-          icon="mdi-information-outline"
-          class="mt-2"
-        >
-          Please select a CSV file with customer data to upload.
-        </v-alert>
+
+        <div v-else class="info-box pa-3 rounded-lg d-flex align-center ga-2 text-caption">
+          <v-icon size="18" color="teal-darken-1">mdi-information-outline</v-icon>
+          <span class="muted-text">
+            Pastikan format kolom pada file CSV sudah sesuai dengan template master pelanggan.
+          </span>
+        </div>
       </v-card-text>
 
+      <v-divider />
+
       <!-- Actions -->
-      <v-card-actions class="px-6 pb-5">
-        <v-spacer />
+      <v-card-actions class="dialog-footer justify-end pa-4 ga-2">
         <v-btn
           variant="text"
-          color="grey-darken-3"
-          @click="$emit('close')"
+          :color="isDark ? 'grey-lighten-1' : 'grey-darken-2'"
+          rounded="lg"
+          class="text-none"
           :loading="loadingButtonCancel"
-          class="font-weight-bold"
+          @click="$emit('close')"
         >
-          <v-icon start class="mr-1">mdi-close-circle-outline</v-icon>
-          Cancel
+          Batal
         </v-btn>
+
         <v-btn
           variant="elevated"
-          color="blue-darken-3"
-          class="text-white font-weight-bold"
+          color="teal-darken-1"
+          rounded="lg"
+          prepend-icon="mdi-upload-outline"
+          class="text-white text-none font-weight-bold px-5"
           :loading="uploading"
           :disabled="!props.csvFile || uploading"
           @click="$emit('confirm')"
         >
-          <v-icon start class="mr-1">mdi-upload-outline</v-icon>
-          Upload Now
+          Upload Sekarang
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -78,22 +101,18 @@
 
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue';
+import { useTheme } from 'vuetify';
 
-/* -----------------------------------------------------*
- * PROPS                                                *
- * Data yang diterima dari Parent (READ-ONLY)           *
- * ---------------------------------------------------- */
+const theme = useTheme();
+const isDark = computed(() => theme.global.current.value.dark);
+
 const props = defineProps<{
-  dialog: boolean;        // kontrol buka / tutup dialog
-  csvFile: File | null;   // file CSV terpilih
-  loading: boolean;       // status loading dari parent
-  loadingButtonCancel: boolean; 
+  dialog: boolean;
+  csvFile: File | null;
+  loading: boolean;
+  loadingButtonCancel: boolean;
 }>();
 
-/* -----------------------------------------------------*
- * EMITS                                                *
- * Event yang dikirim ke Parent                          *
- * ---------------------------------------------------- */
 const emit = defineEmits<{
   (e: 'confirm'): void;
   (e: 'close'): void;
@@ -101,27 +120,9 @@ const emit = defineEmits<{
   (e: 'update:csvFile', val: File | null): void;
 }>();
 
-/* -----------------------------------------------------*
- * LOCAL STATE                                          *
- * State internal component                              *
- * ---------------------------------------------------- */
 const localDialog = ref<boolean>(props.dialog);
-
-/* -----------------------------------------------------*
- * COMPUTED                                             *
- * Derived state dari props                              *
- * ---------------------------------------------------- */
 const uploading = computed<boolean>(() => props.loading);
 
-/* -----------------------------------------------------*
- * WATCHERS                                             *
- * Sinkronisasi state Parent ↔ Child                     *
- * ---------------------------------------------------- */
-
-/**
- * Parent → Child
- * Sinkronisasi perubahan dialog dari parent
- */
 watch(
   () => props.dialog,
   (val) => {
@@ -129,41 +130,87 @@ watch(
   }
 );
 
-/**
- * Child → Parent
- * Emit perubahan dialog untuk mendukung v-model:dialog
- */
-watch(
-  localDialog,
-  (val) => {
-    if (val !== props.dialog) {
-      emit('update:dialog', val);
-    }
+watch(localDialog, (val) => {
+  if (val !== props.dialog) {
+    emit('update:dialog', val);
   }
-);
+});
 
-/* -----------------------------------------------------*
- * METHODS                                              *
- * Handler & helper functions                            *
- * ---------------------------------------------------- */
-
-/**
- * Handle perubahan file CSV dari input
- * - Ambil file pertama jika array
- * - Emit ke parent sebagai single File | null
- */
 const handleFileUpdate = (file: File | File[] | null) => {
   const selected = Array.isArray(file) ? file[0] : file;
   emit('update:csvFile', selected ?? null);
 };
 </script>
 
-
 <style scoped>
-.bg-gradient-to-r {
-  background: linear-gradient(to right, var(--v-theme-from), var(--v-theme-to));
+.surface-card {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0;
 }
-.shadow-lg {
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
+
+.surface-card.is-dark {
+  background-color: #1e1e24 !important;
+  color: #f4f4f5 !important;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.65) !important;
+}
+
+.dialog-header {
+  background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
+}
+
+.is-dark .dialog-header {
+  background: linear-gradient(135deg, #0f766e 0%, #059669 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.dialog-footer {
+  background-color: #f8fafc;
+}
+
+.is-dark .dialog-footer {
+  background-color: #18181d;
+}
+
+.info-box {
+  background-color: #f0fdfa;
+  border: 1px solid #ccfbf1;
+}
+
+.is-dark .info-box {
+  background-color: rgba(20, 184, 166, 0.08);
+  border-color: rgba(20, 184, 166, 0.22);
+}
+
+.muted-text {
+  color: #64748b;
+}
+
+.is-dark .muted-text {
+  color: #a1a1aa;
+}
+
+.field-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.is-dark .field-label {
+  color: #d4d4d8;
+}
+
+.is-dark :deep(.modern-field .v-field) {
+  background-color: #141418;
+}
+
+.is-dark :deep(.modern-field .v-field__outline) {
+  color: rgba(255, 255, 255, 0.16);
+}
+
+.is-dark :deep(.modern-field .v-field__input),
+.is-dark :deep(.modern-field .v-icon) {
+  color: #f4f4f5 !important;
 }
 </style>

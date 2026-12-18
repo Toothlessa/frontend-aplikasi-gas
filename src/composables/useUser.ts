@@ -12,7 +12,7 @@ export function useUser() {
   const isEditing = ref(false);
   const userData = reactive<Partial<User>>({});
   const createUserForm = reactive<CreateUserPayload>({
-    name: '',
+    username: '',
     email: '',
     password: '',
     role: 'operator',
@@ -34,7 +34,7 @@ export function useUser() {
   const createUser = () => store.dispatch(`user/${CREATE_USER}`, createUserForm);
 
   const resetCreateUserForm = () => {
-    createUserForm.name = '';
+    createUserForm.username = '';
     createUserForm.email = '';
     createUserForm.password = '';
     createUserForm.role = 'operator';

@@ -10,6 +10,8 @@ import transaction from './modules/transaction/index';
 import debt from './modules/debt/index';
 import user from './modules/user/index';
 import receivable from './modules/receivable/index';
+import paymentmethod from './modules/paymentmethod/index';
+import dashboard from './modules/dashboard/index';
 
 const store = createStore({
     modules: {
@@ -22,6 +24,8 @@ const store = createStore({
         debt,
         user,
         receivable,
+        paymentmethod,
+        dashboard,
     },
 });
 

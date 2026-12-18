@@ -3,7 +3,9 @@ import {
   LOAD_OUTSTANDING_RECEIVABLES,
   LOAD_RECEIVABLE_SUMMARY,
   LOAD_RECEIVABLE_DETAIL,
+  CREATE_MANUAL_RECEIVABLE,
   ADD_RECEIVABLE_PAYMENT,
+  VOID_RECEIVABLE,
   SET_RECEIVABLES,
   SET_OUTSTANDING_RECEIVABLES,
   SET_RECEIVABLE_SUMMARY,
@@ -11,11 +13,20 @@ import {
   SET_LOADING_RECEIVABLE,
   SET_LOADING_RECEIVABLE_SUMMARY,
   SET_LOADING_RECEIVABLE_PAYMENT,
+  SET_LOADING_RECEIVABLE_VOID,
+  SET_LOADING_RECEIVABLE_CREATE,
   SET_HASSAVED,
+  SET_HASVOIDED,
+  SET_HAS_CREATED_RECEIVABLE,
+  LOAD_OUTSTANDING_TRANSACTION,
 } from '@/store/storeconstant';
 import { ActionTree } from 'vuex';
 import { RootState } from '@/store/types';
-import { ReceivableState, ReceivablePaymentPayload } from '@/types';
+import {
+  ReceivableState,
+  ReceivableManualPayload,
+  ReceivablePaymentPayload,
+} from '@/types';
 import { ReceivableService } from '@/services/ReceivableService';
 
 const actions: ActionTree<ReceivableState, RootState> = {
@@ -72,6 +83,34 @@ const actions: ActionTree<ReceivableState, RootState> = {
     }
   },
 
+  async [CREATE_MANUAL_RECEIVABLE](
+    { commit, dispatch },
+    payload: ReceivableManualPayload
+  ) {
+    commit(SET_LOADING_RECEIVABLE_CREATE, true);
+    try {
+      const created = await ReceivableService.createManual(payload);
+      commit(SET_SELECTED_RECEIVABLE, created);
+      commit(SET_HAS_CREATED_RECEIVABLE, true);
+
+      await Promise.all([
+        dispatch(LOAD_RECEIVABLES),
+        dispatch(LOAD_RECEIVABLE_SUMMARY),
+      ]);
+
+      setTimeout(() => {
+        commit(SET_HAS_CREATED_RECEIVABLE, false);
+      }, 3000);
+
+      return created;
+    } catch (e) {
+      console.error('Failed to create manual receivable', e);
+      throw e;
+    } finally {
+      commit(SET_LOADING_RECEIVABLE_CREATE, false);
+    }
+  },
+
   async [ADD_RECEIVABLE_PAYMENT](
     { commit, dispatch },
     { id, payload }: { id: number; payload: ReceivablePaymentPayload }
@@ -98,6 +137,36 @@ const actions: ActionTree<ReceivableState, RootState> = {
       throw e;
     } finally {
       commit(SET_LOADING_RECEIVABLE_PAYMENT, false);
+    }
+  },
+
+  async [VOID_RECEIVABLE](
+    { commit, dispatch },
+    { id, reason }: { id: number; reason?: string | null }
+  ) {
+    commit(SET_LOADING_RECEIVABLE_VOID, true);
+    try {
+      const updated = await ReceivableService.voidReceivable(id, { reason: reason ?? null });
+      commit(SET_SELECTED_RECEIVABLE, updated);
+      commit(SET_HASVOIDED, true);
+
+      await Promise.all([
+        dispatch(LOAD_RECEIVABLES),
+        dispatch(LOAD_OUTSTANDING_RECEIVABLES),
+        dispatch(LOAD_RECEIVABLE_SUMMARY),
+        dispatch(`transaction/${LOAD_OUTSTANDING_TRANSACTION}`, null, { root: true }),
+      ]);
+
+      setTimeout(() => {
+        commit(SET_HASVOIDED, false);
+      }, 4000);
+
+      return updated;
+    } catch (e) {
+      console.error('Failed to void receivable', e);
+      throw e;
+    } finally {
+      commit(SET_LOADING_RECEIVABLE_VOID, false);
     }
   },
 };

@@ -18,23 +18,63 @@ export interface TransactionWarning {
 }
 
 export type TransactionPaymentMethod = 'CASH' | 'PARTIAL' | 'TRANSFER' | 'QRIS' | 'DEBIT';
+export type FulfillmentType = 'STANDARD' | 'KIRIM' | 'TITIP';
+
+export interface TransactionFulfillment {
+  id: number;
+  type: 'KIRIM' | 'TITIP';
+  status: string;
+  jumlah: number;
+  jumlah_terkirim?: number;
+  jumlah_diambil?: number;
+  sisa: number;
+}
+
+export interface TransactionReceivablePayment {
+  id?: number;
+  amount?: number;
+  payment_method?: string;
+  payment_method_id?: number | null;
+  payment_date?: string;
+}
+
+export interface TransactionReceivable {
+  id?: number | null;
+  invoice_number?: string;
+  total_amount?: number;
+  paid_amount?: number;
+  remaining_amount?: number;
+  status?: string;
+  receivable_payment?: TransactionReceivablePayment[];
+  receivable_payments?: TransactionReceivablePayment[];
+}
 
 export interface Transaction {
   id: number | null;
+  trx_number?: string;
   quantity: number | null;
   stock: number;
   amount: number;
   total: number;
   description: string;
   item_id: number | string;
+  item?: { id?: number | string; item_name?: string; item_code?: string } | null;
   stockId: number;
   customer_id: number | string | null;
-  customer?: { id?: number | string; name?: string; customer_name?: string } | null;
+  customer?: { id?: number | string; name?: string; customer_name?: string; phone?: string; nik?: string } | null;
   createdBy: string;
   createdDate: Date;
+  created_at?: string;
 
   payment_method?: TransactionPaymentMethod | string;
+  payment_method_id?: number | null;
   paid_amount?: number | null;
+  fulfillment_type?: FulfillmentType;
+  fulfillment?: TransactionFulfillment | null;
+  receivable?: TransactionReceivable | null;
+  status?: 'ACTIVE' | 'VOID' | string;
+  voided_at?: string | null;
+  void_reason?: string | null;
 }
 
 export interface DailySale {

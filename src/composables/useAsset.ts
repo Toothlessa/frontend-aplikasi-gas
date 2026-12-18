@@ -9,6 +9,7 @@ import {
   LOAD_ASSET,
   LOAD_ASSET_DETAILS_BY_SUMMARY,
   LOAD_OWNER,
+  LOAD_ACTIVE_OWNER,
   RESET_DETAIL_ASSET,
 } from "@/store/storeconstant";
 import { Asset, headerAsset, headerAssetDetail, Owner } from "@/types";
@@ -95,6 +96,7 @@ export function useAsset() {
    * COMPUTED PROPERTIES                                  *
    * ---------------------------------------------------- */
   const assetOwners = computed<Owner[]>(() => store.state.asset.owners);
+  const assetActiveOwners = computed<Owner[]>(() => store.state.asset.activeOwners);
   const assets = computed<Asset[]>(() => store.state.asset.assets);
   const assetDetails = computed(() => store.state.asset.assetDetails);
   const resetAssetDetail = () => store.dispatch(`asset/${RESET_DETAIL_ASSET}`);
@@ -110,6 +112,7 @@ export function useAsset() {
    * ---------------------------------------------------- */
   const loadAssets = () => store.dispatch(`asset/${LOAD_ASSET}`);
   const loadOwners = () => store.dispatch(`asset/${LOAD_OWNER}`);
+  const loadActiveOwners = () => store.dispatch(`asset/${LOAD_ACTIVE_OWNER}`);
   const loadAssetDetail = (owner_id: number, item_id: number) => {
     return store.dispatch(`asset/${LOAD_ASSET_DETAILS_BY_SUMMARY}`, {
       owner_id,
@@ -141,6 +144,7 @@ export function useAsset() {
     assetData,
     assetToUpdate,
     assetOwners,
+    assetActiveOwners,
     assets,
     assetDetails,
 
@@ -156,6 +160,7 @@ export function useAsset() {
 
     loadAssets,
     loadOwners,
+    loadActiveOwners,
     loadAssetDetail,
 
     resetAssetForm,

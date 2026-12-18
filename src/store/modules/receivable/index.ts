@@ -14,7 +14,11 @@ const state = (): ReceivableState => ({
   loading: false,
   loadingSummary: false,
   loadingPayment: false,
+  loadingVoid: false,
+  loadingCreate: false,
   hasSaved: false,
+  hasVoided: false,
+  hasCreated: false,
 });
 
 const receivable: Module<ReceivableState, RootState> = {

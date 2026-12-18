@@ -162,8 +162,54 @@ export default class Validations {
         return "Nominal pembayaran minimal Rp 1.";
       case "The payment method field is required.":
         return "Silakan pilih metode pembayaran.";
+      case "The notes field is required.":
+        return "Catatan/keterangan wajib diisi.";
+      case "The notes field must not be greater than 100 characters.":
+        return "Catatan/keterangan maksimal 100 karakter.";
+      case "The customer id field is required.":
+        return "Silakan pilih customer.";
+      case "The invoice date field is required.":
+        return "Tanggal invoice wajib diisi.";
+      case "The total amount field is required.":
+        return "Nominal piutang wajib diisi.";
+      case "The total amount field must be at least 1.":
+        return "Nominal piutang minimal Rp 1.";
+      case "The paid amount field must be less than or equal to total amount.":
+        return "Nominal terbayar tidak boleh melebihi nominal piutang.";
       default:
         return "Terjadi kesalahan. Silakan coba beberapa saat lagi.";
+    }
+  }
+
+  /*======================================================*
+  * ERROR CODE PAYMENT METHOD                             *
+  * ======================================================*/
+  static getErrorMessageCodeFromPaymentMethod(errorCode: string): string {
+    switch (errorCode) {
+      case "PAYMENT_METHOD_NOT_FOUND":
+        return "Metode pembayaran tidak ditemukan.";
+      case "PAYMENT_METHOD_CODE_EXISTS":
+        return "Kode metode pembayaran sudah digunakan.";
+      case "The code field is required.":
+        return "Silakan isi kode metode pembayaran.";
+      case "The name field is required.":
+        return "Silakan isi nama metode pembayaran.";
+      case "The code has already been taken.":
+        return "Kode metode pembayaran sudah digunakan.";
+      default:
+        return "Terjadi kesalahan saat memproses metode pembayaran.";
+    }
+  }
+
+  /*======================================================*
+  * ERROR CODE DASHBOARD                                  *
+  * ======================================================*/
+  static getErrorMessageCodeFromDashboard(errorCode: string): string {
+    switch (errorCode) {
+      case "The selected status is invalid.":
+        return "Filter status dashboard tidak valid.";
+      default:
+        return "Terjadi kesalahan saat memuat data dashboard.";
     }
   }
 
@@ -171,11 +217,27 @@ export default class Validations {
   * ERROR CODE STOCK                                       *
   * =======================================================*/
   static getErrorMessageCodeFromStock(errorCode: string): string {
+    if (errorCode.startsWith("Stok tidak mencukupi")) {
+      return errorCode;
+    }
+
     switch (errorCode) {
       case "The item id field is required.":
         return "Please select an asset name.";
       case "The stock field is required.":
         return "Please fill in the stock.";
+      case "The quantity field is required.":
+        return "Jumlah koreksi wajib diisi.";
+      case "The quantity field must be an integer.":
+        return "Jumlah koreksi harus berupa angka bulat.";
+      case "The quantity field must not be one of: 0.":
+        return "Jumlah koreksi tidak boleh 0.";
+      case "The reason field is required.":
+        return "Alasan koreksi wajib diisi.";
+      case "The reason field must be at least 3 characters.":
+        return "Alasan koreksi minimal 3 karakter.";
+      case "The reason field may not be greater than 100 characters.":
+        return "Alasan koreksi maksimal 100 karakter.";
       default:
         return "Unexpected error occurred. Please try again.";
     }

@@ -86,6 +86,19 @@ implementasi.
   `message`, lalu memetakan lewat kelas `src/utils/Validation.ts`.
 - `src/composables/useGlobal.ts` menyediakan `validationError`, `validationErrorMessages`, dan
   `validationShowError` yang dipakai `SnackbarError`.
+- `src/utils/globalErrorNotifier.ts` menangani `429` secara global: membaca `message` backend,
+  `retry_after`/`Retry-After`, memakai fallback 60 detik, dan membatasi notifikasi berulang dengan
+  cooldown 3 detik.
+- `AxiosInstance` menyimpan payload `{ message, retryAfter, timestamp }` dengan key sessionStorage
+  `rate_limit_error`, menandai `error.isRateLimitHandled`, lalu mengarahkan ke route
+  `/too-many-requests` tanpa menimpa `error.response`.
+- `src/views/TooManyRequests.vue` menampilkan `message` backend dan hitung mundur dari `retry_after`;
+  route-nya memakai `auth: false` agar navigation guard tidak menembak API user.
+- `AxiosInstance` tetap `Promise.reject(error)` agar state loading lokal berhenti lewat `finally`.
+  Metadata `429` dipertahankan oleh `ErrorHandler` dan parser service; `useGlobal.validationError`
+  mengarahkannya ke notifier global agar tidak muncul snackbar ganda.
+- `src/main.ts` mencegah overlay `unhandledrejection` untuk `429` yang sudah ditangani tanpa mengubah
+  alur `finally` pemanggil.
 - `SnackbarSuccess` dipakai untuk notifikasi sukses berbasis flag `hasSaved`.
 
 ### Pemetaan DTO/types
@@ -185,6 +198,30 @@ User dan hanya untuk `role === 'admin'`.
 - Titip Tabung: `useTitipTabung.ts` sudah menangani error `422` per-field dan snackbar, menjadi
   contoh pola penanganan form yang lebih lengkap.
 - Master Data: masing-masing domain mengikuti pola `useX` -> Vuex module -> Service -> Api.
+
+### Indikator silang dan modal gabungan antar/ambil + pelunasan
+
+- Backend menyertakan snapshot `receivable` (`id`, `invoice_number`, `status`, `total_amount`,
+  `paid_amount`, `remaining_amount`) pada resource pengiriman, titip tabung, dan pending
+  titip/kirim dashboard. Tipe frontend memakai `ReceivableSnapshot`.
+- Tabel `Pengiriman.vue`, `TitipTabung.vue`, dan `TablePendingTitipKirim.vue` menampilkan kolom
+  **Status Bayar**: hijau `LUNAS` bila `receivable` null, status `PAID`, atau `remaining_amount <= 0`;
+  oranye `Belum Lunas: Rp X` bila masih ada sisa.
+- `TableOutstandingPayments.vue` menampilkan badge `Sisa Kirim: X` / `Sisa Titip: X` dari
+  `fulfillment` (maksimum satu pengiriman/titip terkait transaksi sumber).
+- Dialog Catat Pengantaran (`Pengiriman.vue`) dan Catat Pengambilan (`TitipTabung.vue`) memiliki
+  section **Pembayaran Tagihan**. Checkbox "Sekaligus catat pembayaran" default mati dan otomatis
+  aktif saat tombol "Semua Sisa" ditekan. Saat aktif, nominal default penuh sebesar
+  `remaining_amount` (dibatasi maksimum) dan metode default `CASH`. Objek `payment` hanya dikirim
+  di payload `catatPemenuhan` / `catatPengambilan` bila checkbox aktif dan nominal > 0.
+- Bila tagihan sudah lunas atau tidak ada piutang, dialog menampilkan badge hijau
+  "Tagihan Sudah Lunas" tanpa form pembayaran.
+- Tombol **Antar** / **Ambil** di `TablePendingTitipKirim.vue` membuka dialog pemenuhan/pengambilan
+  langsung di dashboard. Setelah sukses, `fetchPendingTitipKirim()` dan
+  `fetchOutstandingPayments()` sama-sama dipanggil ulang.
+- Form pembayaran dipusatkan di `composables/useFulfillmentPayment.ts` dan memakai
+  `paymentmethod.activePaymentMethods` dari Vuex (default `CASH`). Tipe payload memakai
+  `FulfillmentPayment`.
 
 ## 6. Isu teknis yang ditemukan
 
